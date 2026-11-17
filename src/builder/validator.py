@@ -1,13 +1,6 @@
-"""Static shape checks only; never evaluate workflow content."""
-
+import math
 from collections import Counter
 from typing import Any
-
-LIMITATIONS = [
-    "No n8n version, import, execution, behavior, expression or parameter validation.",
-    "Port bounds, connection types and trigger roles require a verified catalog.",
-    "Cycles are allowed; branch counts do not establish runtime complexity.",
-]
 
 
 def validate(value: Any, catalog: dict[str, str] | None = None) -> dict:
@@ -45,34 +38,36 @@ def validate(value: Any, catalog: dict[str, str] | None = None) -> dict:
         result["empty_workflow"] = not nodes
         if not nodes:
             warnings.append("empty_workflow")
-    names, ids, types, versions, triggers, unknown = (
-        [],
-        [],
-        Counter(),
-        Counter(),
-        Counter(),
-        Counter(),
-    )
+    names, ids = [], []
+    types, versions, triggers, unknown = (Counter() for _ in range(4))
     for i, node in enumerate(nodes):
         if not isinstance(node, dict):
             errors.append(f"node_{i}_not_object")
             continue
         for field in ("id", "name", "type"):
-            if not isinstance(node.get(field), str) or not node[field]:
+            if not isinstance(node.get(field), str) or not node[field].strip():
                 errors.append(f"node_{i}_invalid_{field}")
         if isinstance(node.get("name"), str) and node["name"]:
             names.append(node["name"])
         if isinstance(node.get("id"), str) and node["id"]:
             ids.append(node["id"])
         version = node.get("typeVersion")
-        if type(version) not in (int, float) or version <= 0:
+        if (
+            type(version) not in (int, float)
+            or (type(version) is float and not math.isfinite(version))
+            or version <= 0
+        ):
             errors.append(f"node_{i}_invalid_typeVersion")
             version = None
         position = node.get("position")
         if (
             not isinstance(position, list)
             or len(position) != 2
-            or any(type(x) not in (int, float) for x in position)
+            or any(
+                type(x) not in (int, float)
+                or (type(x) is float and not math.isfinite(x))
+                for x in position
+            )
         ):
             errors.append(f"node_{i}_invalid_position")
         if not isinstance(node.get("parameters"), dict):
@@ -116,6 +111,8 @@ def validate(value: Any, catalog: dict[str, str] | None = None) -> dict:
             errors.append("connection_ports_not_object")
             continue
         for port, outputs in ports.items():
+            if not isinstance(port, str) or not port.strip():
+                errors.append("invalid_connection_type")
             if not isinstance(outputs, list):
                 errors.append("outputs_not_array")
                 continue
@@ -138,6 +135,7 @@ def validate(value: Any, catalog: dict[str, str] | None = None) -> dict:
                         not isinstance(edge, dict)
                         or not isinstance(edge.get("node"), str)
                         or not isinstance(edge.get("type"), str)
+                        or not edge["type"].strip()
                         or type(edge.get("index")) is not int
                         or edge["index"] < 0
                     ):

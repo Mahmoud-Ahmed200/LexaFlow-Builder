@@ -1,0 +1,119 @@
+{
+  "extractor_sha256": "e56bb2cc2351cccba15c07f798a60f7b09ec3aa0de649309673519cb7db1e142",
+  "image": "docker.n8n.io/n8nio/n8n@sha256:76507b062b1b63966557dc42048005720fa2c3185c9d1600cc67ae71a65f1cde",
+  "image_id": "sha256:76507b062b1b63966557dc42048005720fa2c3185c9d1600cc67ae71a65f1cde",
+  "n8n_version": "2.46.4",
+  "nodes": [
+    {
+      "authority": "installed_node_definition",
+      "available_type_versions": [
+        1
+      ],
+      "fixture_type_versions": [
+        1
+      ],
+      "input_ports": [],
+      "output_ports": [
+        "main"
+      ],
+      "property_names": [
+        "notice"
+      ],
+      "source_file": "packages/nodes-base/nodes/ManualTrigger/ManualTrigger.node.ts",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "authority": "installed_node_definition",
+      "available_type_versions": [
+        3,
+        3.1,
+        3.2,
+        3.3,
+        3.4,
+        3.5
+      ],
+      "fixture_type_versions": [
+        3.4
+      ],
+      "input_ports": [
+        "main"
+      ],
+      "output_ports": [
+        "main"
+      ],
+      "property_names": [
+        "mode",
+        "duplicateItem",
+        "duplicateCount",
+        "duplicateWarning",
+        "jsonOutput",
+        "fields",
+        "assignments",
+        "include",
+        "includeOtherFields",
+        "include",
+        "includeFields",
+        "excludeFields",
+        "includeFields",
+        "excludeFields",
+        "options"
+      ],
+      "source_file": "packages/nodes-base/nodes/Set/v2/SetV2.node.ts",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "authority": "installed_node_definition",
+      "available_type_versions": [
+        2,
+        2.1,
+        2.2,
+        2.3,
+        2.4
+      ],
+      "fixture_type_versions": [
+        2.2
+      ],
+      "input_ports": [
+        "main"
+      ],
+      "output_ports": [
+        "main",
+        "main"
+      ],
+      "property_names": [
+        "conditions",
+        "looseTypeValidation",
+        "options"
+      ],
+      "source_file": "packages/nodes-base/nodes/If/V2/IfV2.node.ts",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "authority": "installed_node_definition",
+      "available_type_versions": [
+        1,
+        1.1
+      ],
+      "fixture_type_versions": [
+        1
+      ],
+      "input_ports": [
+        "main"
+      ],
+      "output_ports": [
+        "main"
+      ],
+      "property_names": [
+        "fieldToSplitOut",
+        "include",
+        "fieldsToInclude",
+        "options"
+      ],
+      "source_file": "packages/nodes-base/nodes/Transform/SplitOut/SplitOut.node.ts",
+      "type": "n8n-nodes-base.splitOut"
+    }
+  ],
+  "platform": "linux/amd64",
+  "schema_version": 1,
+  "scope": "node_versions_ports_and_property_names_only"
+}

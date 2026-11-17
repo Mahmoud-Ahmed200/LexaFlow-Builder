@@ -3,27 +3,9 @@
 import copy
 
 import pytest
+from test_inventory import workflow
 
 from builder.validator import validate
-
-
-def workflow() -> dict:
-    nodes = [
-        dict(
-            id=str(i),
-            name=f"N{i}",
-            type="n8n-nodes-base.set",
-            typeVersion=1,
-            parameters={},
-            position=[i, 0],
-        )
-        for i in range(3)
-    ]
-    return dict(
-        name="Synthetic",
-        nodes=nodes,
-        connections={"N0": {"main": [[dict(node="N1", type="main", index=0)]]}},
-    )
 
 
 @pytest.mark.parametrize(
@@ -141,3 +123,15 @@ def test_identifier_metadata_for_unavailable_nodes() -> None:
     for w in (workflow(), {"nodes": [], "connections": {}}):
         result = validate(w)
         assert result["unique_ids"] is True and result["unique_names"] is True
+
+
+def test_extreme_numbers_and_empty_connection_types_are_contained():
+    w = workflow()
+    w["nodes"][0]["typeVersion"] = 10**1000
+    assert not validate(w)[
+        "errors"
+    ]  # int shape is valid; runtime version is unverified
+    w["nodes"][0]["typeVersion"] = float("nan")
+    assert "node_0_invalid_typeVersion" in validate(w)["errors"]
+    w["connections"]["N0"]["main"][0][0]["type"] = ""
+    assert "malformed_connection" in validate(w)["errors"]

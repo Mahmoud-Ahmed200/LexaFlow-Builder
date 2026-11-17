@@ -48,16 +48,26 @@ def test_batch_duplicates_privacy_and_determinism(tmp_path: Path) -> None:
     ]:
         (root / f"{name}.json").write_text(text, encoding="utf-8")
     records, summary = inventory(root)
+    assert "limitations" not in summary
+    assert all("limitations" not in r and "metadata" not in r for r in records)
     assert summary["files_scanned"] == 6
     assert summary["parsed_successfully"] == 4
     assert summary["distinct_original_files"] == 6 - 1
     assert len(summary["exact_duplicate_groups"]) == 1
     assert records[0]["raw_duplicate_group"] == records[1]["raw_duplicate_group"]
     assert records[2]["raw_duplicate_group"] is None
+    assert records[0]["canonical_duplicate_group"] is not None
+    assert (
+        records[0]["canonical_duplicate_group"]
+        == records[2]["canonical_duplicate_group"]
+    )
+    assert summary["distinct_canonical_json"] == 2  # workflow and non-object []
+    assert len(summary["canonical_duplicate_groups"]) == 1
     before = (root / "a.json").read_bytes()
     out = tmp_path / "out"
     write_outputs(out, records, summary)
     first = {p.name: p.read_bytes() for p in out.iterdir()}
+    assert all(b"\r" not in data for data in first.values())
     write_outputs(out, *inventory(root))
     assert first == {p.name: p.read_bytes() for p in out.iterdir()}
     assert all(b"SENTINEL" not in data for data in first.values())
@@ -97,7 +107,14 @@ def test_detailed_report_retains_sensitive_structural_labels(tmp_path):
 
 @pytest.mark.parametrize(
     "module_name",
-    ["builder", "builder.reader", "builder.validator", "builder.inventory"],
+    [
+        "builder",
+        "builder.reader",
+        "builder.validator",
+        "builder.inventory",
+        "builder.jsonio",
+        "builder.provenance",
+    ],
 )
 def test_package_import(module_name: str) -> None:
     assert importlib.import_module(module_name).__name__ == module_name

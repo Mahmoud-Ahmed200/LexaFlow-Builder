@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "source_path": "branching.json",
+      "sha256": "4864c9f82027be1d7ab58d1f856e99659b57854a6c94ef0fedd209a8226cc1ae",
+      "provenance": {
+        "source_id": "repository-synthetic-fixtures",
+        "source_url": null,
+        "license": null,
+        "revision": null,
+        "retrieved_at": null,
+        "n8n_version": null,
+        "description_origin": "unknown"
+      },
+      "review": {
+        "status": "unreviewed",
+        "exclusion_reasons": []
+      }
+    },
+    {
+      "source_path": "manual_trigger.json",
+      "sha256": "f94bd60621cac8922fe4ff0ec472fb5f3f1d7ff8d384c693c9a56f04158ee2b4",
+      "provenance": {
+        "source_id": "repository-synthetic-fixtures",
+        "source_url": null,
+        "license": null,
+        "revision": null,
+        "retrieved_at": null,
+        "n8n_version": null,
+        "description_origin": "unknown"
+      },
+      "review": {
+        "status": "unreviewed",
+        "exclusion_reasons": []
+      }
+    }
+  ]
+}

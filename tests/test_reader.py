@@ -4,27 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from test_inventory import workflow
 
 from builder.inventory import inventory
-
-
-def workflow() -> dict:
-    nodes = [
-        dict(
-            id=str(i),
-            name=f"N{i}",
-            type="n8n-nodes-base.set",
-            typeVersion=1,
-            parameters={},
-            position=[i, 0],
-        )
-        for i in range(3)
-    ]
-    return dict(
-        name="Synthetic",
-        nodes=nodes,
-        connections={"N0": {"main": [[dict(node="N1", type="main", index=0)]]}},
-    )
 
 
 def test_read_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -59,6 +41,34 @@ def test_unsafe_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_numeric_overflow_is_contained(tmp_path: Path) -> None:
     (tmp_path / "overflow.json").write_text('{"nodes":[],"number":1e9999}')
     assert inventory(tmp_path)[0][0]["parsing_status"] == "invalid_json"
+
+
+def test_duplicate_keys_are_audited_and_batch_continues(tmp_path):
+    (tmp_path / "bad.json").write_text(
+        '{"nodes":[],"nodes":[{"token":"PRIVATE_SENTINEL"}]}'
+    )
+    (tmp_path / "good.json").write_text(json.dumps(workflow()))
+    records, summary = inventory(tmp_path)
+    assert records[0]["parsing_status"] == "duplicate_json_key"
+    assert records[0]["sha256"] is not None
+    assert records[0]["canonical_sha256"] is None
+    assert records[0]["validation_status"] == "not_checked"
+    assert summary["files_scanned"] == 2 and summary["parsed_successfully"] == 1
+    assert "PRIVATE_SENTINEL" not in json.dumps(records)
+
+
+def test_canonicalization_limit_does_not_discard_parsed_workflow(tmp_path, monkeypatch):
+    (tmp_path / "workflow.json").write_text(json.dumps(workflow()))
+
+    def exhausted(raw):
+        raise RecursionError()
+
+    monkeypatch.setattr("builder.reader.canonical_sha256", exhausted)
+    records, summary = inventory(tmp_path)
+    assert records[0]["parsing_status"] == "parsed"
+    assert records[0]["canonical_sha256"] is None
+    assert "canonicalization_unavailable" in records[0]["warnings"]
+    assert summary["parsed_without_canonical_hash"] == 1
 
 
 @pytest.mark.parametrize("location", [None, "outside", "relative", "escape"])

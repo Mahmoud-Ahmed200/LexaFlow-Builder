@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lexaflow"
-version = "0.1.0"
+version = "0.3.0"
 description = "Research tooling for LLM-generated n8n workflows"
 readme = "README.md"
 requires-python = ">=3.11"

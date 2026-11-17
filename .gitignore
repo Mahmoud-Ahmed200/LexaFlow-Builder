@@ -1,62 +1,45 @@
-AGENTS.md
-
-# Local environments and secrets
+# Local Python environment and generated files
 .venv/
 venv/
-env/
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-credentials.json
-secrets.*
-
-# Python and tooling
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
 .coverage
 .coverage.*
 htmlcov/
-build/
-dist/
+/build/
+/dist/
 
-# Datasets and generated outputs; retain directory placeholders
-data/**
-!data/**/
-!data/**/.gitkeep
-reports/**
-!reports/**/
-!reports/**/.gitkeep
-artifacts/**
-!artifacts/**/
-!artifacts/**/.gitkeep
-checkpoints/
-models/
-*.pt
-*.pth
-*.ckpt
-*.safetensors
-*.onnx
-*.gguf
-*.bin
+# Local credentials
+.env
+.env.*
+!.env.example
 
-# Temporary files, logs, notebooks, and local editor state
-*.log
-*.tmp
-*.temp
-*.bak
-*~
-tmp/
-temp/
-.ipynb_checkpoints/
-.vscode/
-.idea/
+# Scratch work and dataset archives
+/tmp/
+/work/
+/outputs/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Keep dataset payloads local; allow each prepared run's reports and audit.
+/data/**
+!/data/processed/
+!/data/processed/*/
+!/data/processed/*/report.md
+!/data/processed/*/report.html
+!/data/processed/*/summary.json
+!/data/processed/*/audit.jsonl
+
+# Workflow collections stay local, including copies outside data/.
+workflows/
+
+# OS-generated files
 .DS_Store
 Thumbs.db

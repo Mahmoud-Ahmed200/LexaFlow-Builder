@@ -1,29 +1,16 @@
-"""Bounded deterministic discovery and reading of untrusted local JSON."""
-
 import hashlib
-import json
-import math
 import os
 import stat
 from collections.abc import Iterator
 from pathlib import Path
 
-
-def reject_constant(value: str) -> None:
-    raise ValueError("nonstandard JSON constant")
-
-
-def finite_float(value: str) -> float:
-    number = float(value)
-    if not math.isfinite(number):
-        raise ValueError("numeric value exceeds supported range")
-    return number
+from builder.jsonio import DuplicateJsonKeyError, canonical_sha256, strict_loads
 
 
 def read_files(
     root: Path, max_bytes: int
-) -> Iterator[tuple[str, str | None, str, object]]:
-    """Yield relative path, byte hash, parse status, value; never follow links."""
+) -> Iterator[tuple[str, str | None, str, object, str | None]]:
+    """Yield path, byte hash, status, value, canonical hash; never follow links."""
     discovered = []
     failures = []
 
@@ -48,14 +35,14 @@ def read_files(
                 discovered.append(Path(directory) / name)
     for path in sorted(discovered):
         relative = path.relative_to(root).as_posix()
-        digest, value = None, None
+        digest, value, canonical = None, None, None
         try:
             if (
                 path.is_symlink()
                 or not path.resolve().is_relative_to(root)
                 or not stat.S_ISREG(path.stat().st_mode)
             ):
-                yield relative, None, "unsafe_path", None
+                yield relative, None, "unsafe_path", None, None
                 continue
             with path.open("rb") as stream:
                 raw = stream.read(max_bytes + 1)
@@ -64,14 +51,21 @@ def read_files(
             else:
                 digest = hashlib.sha256(raw).hexdigest()
                 try:
-                    value = json.loads(
-                        raw, parse_constant=reject_constant, parse_float=finite_float
-                    )
+                    value = strict_loads(raw)
                     status = "parsed"
+                except DuplicateJsonKeyError:
+                    status = "duplicate_json_key"
                 except (ValueError, UnicodeError, RecursionError):
                     status = "invalid_json"
+                if status == "parsed":
+                    try:
+                        canonical = canonical_sha256(raw)
+                    except RecursionError:
+                        # Decoding can succeed at depths too large for traversal.
+                        # Keep the parsed record and report the missing hash.
+                        pass
         except OSError:
             status = "read_error"
-        yield relative, digest, status, value
+        yield relative, digest, status, value, canonical
     for failure in sorted(failures):
-        yield failure, None, "directory_error", None
+        yield failure, None, "directory_error", None, None
