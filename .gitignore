@@ -43,3 +43,7 @@ workflows/
 # OS-generated files
 .DS_Store
 Thumbs.db
+
+#generated report
+reports/raw-before-new.jsonl
+reports/verification-new.json
