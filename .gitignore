@@ -1,4 +1,4 @@
-# Local Python environment and generated files
+# Local Python environment and generated caches
 .venv/
 venv/
 __pycache__/
@@ -17,7 +17,7 @@ htmlcov/
 .env.*
 !.env.example
 
-# Scratch work and dataset archives
+# Scratch work and archives
 /tmp/
 /work/
 /outputs/
@@ -28,22 +28,13 @@ htmlcov/
 *.7z
 *.rar
 
-# Keep dataset payloads local; allow each prepared run's reports and audit.
+# Keep all raw and processed datasets local (never track generated artifacts)
+/data/raw/
+/data/processed/
 /data/**
-!/data/processed/
-!/data/processed/*/
-!/data/processed/*/report.md
-!/data/processed/*/report.html
-!/data/processed/*/summary.json
-!/data/processed/*/audit.jsonl
-
-# Workflow collections stay local, including copies outside data/.
+!/data/raw/.gitkeep
 workflows/
 
 # OS-generated files
 .DS_Store
 Thumbs.db
-
-#generated report
-reports/raw-before-new.jsonl
-reports/verification-new.json

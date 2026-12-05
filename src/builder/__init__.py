@@ -1,1 +1,1 @@
-"""Local n8n workflow dataset inventory tools."""
+"""LexaFlow Builder Phase 1: cleaning, deduplication, and dataset analysis."""

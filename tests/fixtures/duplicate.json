@@ -1,0 +1,26 @@
+{
+  "name": "Synthetic manual trigger duplicate with different UI metadata",
+  "meta": {"instanceId": "different-instance-123"},
+  "tags": [{"name": "demo"}],
+  "nodes": [
+    {
+      "id": "note-1",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [300, 300],
+      "parameters": {"content": "## How it works\nTriggers manually."}
+    },
+    {
+      "parameters": {},
+      "id": "99999999-0000-4000-8000-000000000099",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [999, 888]
+    }
+  ],
+  "connections": {},
+  "active": true,
+  "settings": {}
+}

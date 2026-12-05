@@ -1,68 +1,35 @@
-# Phase 1 dataset preparation
+# Phase 1 Dataset Preparation
 
-Use the [run commands](../../README.md) with the existing local raw dataset.
-Preparation never rewrites inputs and rejects overlapping input/output paths or
-nonempty output directories. Existing cleaned data is in `data/processed/phase1`;
-historical analysis remains in `reports/Dataset` and
-[the Phase 1 review](../phase1-review.md).
+Use the [CLI commands](../../README.md) against the local raw corpus under `data/raw/`. Preparation opens raw files strictly read-only, rejects overlapping input and output paths, and writes deterministic outputs to `data/processed/phase1/` (ignored by Git). See the [Phase 1 Freeze Review](../phase1-review.md) and [Dataset Report](../../reports/Dataset/dataset.md) for verified corpus counts.
 
-## Cleaning and duplicate identity
+## 1. Validation & Exclusion Rules (`clean.py`)
 
-Strict JSON decoding rejects duplicate keys, nonstandard constants and nonfinite
-numbers. Structural validation checks node identities, parameters as objects,
-numeric fields, connection shapes and references. Empty and annotation-only
-workflows are excluded. Unknown types and catalog versions stay flagged.
+- **Strict JSON parsing:** Rejects malformed JSON, duplicate object keys (`duplicate_json_key`, without echoing values), non-standard constants (`NaN`, `Infinity`), and non-finite floats.
+- **Companion metadata separation:** Recognizes `n8nworkflows.xyz` companion files (`metada-*.json` / `metadata.json` lacking `nodes`/`connections` and containing `nodeTypes` or `user_username`) and logs them to `dropped.csv` as `companion_metadata`.
+- **Graph & schema checks:** Requires a root object with non-empty `nodes` list and `connections` dict; per-node non-empty string `id`, `name`, `type`, finite positive `typeVersion`, 2-element numeric `position`, and dict `parameters`; unique node `id`s and unique node `name`s; valid connection ports, sparse `null` or array output slots, non-negative integer edge `index`, existing source/destination node names, and at least one non-`stickyNote` node (`annotation_only`).
 
-Canonical hashes ignore JSON formatting and object-key order but preserve every
-field and numeric token: `1`, `1.0`, `1e0` and `1E0` deliberately differ. This is a
-project fingerprint, not RFC 8785 canonicalization. Numeric tokens also preserve
-close decimal values during cleaning instead of rounding them through floats.
+## 2. Overview Extraction, Cleaning & Canonicalization (`clean.py`)
 
-Conservative normalized duplicate identity ignores documented presentation and
-instance fields and sticky-note content. It retains node order/names, ports,
-parameters, settings, unknown fields, original credential bindings, pinned data,
-runtime state and webhook identity. Workflow IDs/names are retained when
-`$workflow` is referenced. Fingerprints are computed **before redaction**, so
-different secrets or accounts cannot merge simply because both become placeholders.
-The first source in sorted path order is the representative.
+1. **Overview extraction (prior to stripping metadata/notes):**
+   - Extracts high-level `title`, `overview`, `target_use_cases`, and `logical_blocks` via `overview_extraction.py` in priority order: companion `readme*.md` $\to$ `stickyNote` nodes ($\ge 25$ characters) $\to$ top-level workflow `description`/`name`.
+2. **UI & cache stripping:**
+   - Enforces a clean top-level schema `{active: false, nodes, connections}` plus optional non-empty `settings` (preserving `executionOrder`, `timezone`, `errorWorkflow`, etc., while removing `id`, `name`, `meta`, `tags`, `pinData`, `staticData`, `versionId`, `nodeGroups`, etc.).
+   - Removes `n8n-nodes-base.stickyNote` nodes (pruning any stray connections to them) and strips node-level UI/instance keys (`id`, `position`, `notes`, `notesInFlow`, `notesInBoxView`, `webhookId`, `credentials`, `cid`, `creator`) while keeping semantic execution flags (`disabled`, `onError`, `continueOnFail`, `retryOnFail`, `maxTries`, `waitBetweenTries`, `executeOnce`, `alwaysOutputData`, and AI tool `description`).
+   - Inside `parameters`, strips editor dropdown caches (`cachedResultUrl`, `cachedResultName`) and random UUIDv4 row `id`s inside `assignments`, `conditions`, and `rules` containers while preserving semantic UUIDs such as `webhook.path`.
+   - Deduplicates identical edges within an output slot and trims **only trailing** empty `[]`/`null` slots after the last active output so `If`/`Switch` branch indices remain intact.
+3. **Secret redaction:**
+   - Replaces private keys, provider tokens (`sk-`, `AIza`, `ghp_`, `xox`, `AKIA`), `Bearer` / verified decodable `user:pass` `Basic` headers, phone numbers, non-dummy emails (`@example.com`/`org`/`net` preserved), URL credentials, query secrets, literal secret assignments, and secret-named string parameters with `__REQUIRES_CONFIGURATION__`.
+   - Preserves dynamic `{{ ... }}` n8n expressions, non-string parameter types, single-quoted JS string delimiters, and `connections` identifiers; quarantines workflows with sensitive node names or dictionary keys (`sensitive_node_identifier`, `sensitive_dictionary_key`) into `dropped.csv`.
+4. **Canonical topological ordering:**
+   - Orders `nodes[]` via deterministic Kahn topological sort (triggers first, causal `main` and `ai_*` edges, deterministic cycle-entry tie-breaking), orders `connections` keys to match `nodes[]`, and sorts `parameters`/`settings` keys alphabetically.
 
-Cleaned outputs remove credential bindings, pinned data and runtime state; use
-deterministic node IDs/layout; and remain inactive. Secret fields, recognized
-authentication literals and personal-data patterns become
-`__REQUIRES_CONFIGURATION__`. Pure runtime lookups remain intact. Node names and
-dictionary keys can be executable identifiers: sensitive identifiers are
-excluded rather than renamed into broken references. Changed-value paths and
-configuration/review requirements are recorded in the audit.
+## 3. Deduplication & Near-Duplicate Clustering (`dedup.py`)
 
-## Analysis definitions
+- **Exact deduplication:** Drops byte-identical canonical cleaned workflows into `dropped.csv` (`exact_duplicate`), retaining the first workflow in sorted `source_file` order.
+- **Structural fingerprint (`structure_hash`):** SHA-256 over canonicalized `(node_type, in_degree, out_degree)` profiles and typed/ported edges, invariant to node names and parameter values.
+- **Near-duplicate clustering (`cluster_id`):** Multiplicity-aware node-type and typed-edge feature sets hashed with 64 deterministic MinHash permutations (16 bands $\times$ 4 rows) and verified with exact Jaccard similarity ($\ge 0.80$, checked on component roots to prevent single-linkage chaining) so template variants stay in the same downstream split.
 
-Workflow length excludes sticky notes and includes disabled nodes. Branches,
-merges and cycles use main edges; components use all connection types. Recognized
-`splitInBatches` loop nodes and their enabled subset are counted separately from
-graph cycles. Repeated subgraphs are distinct typed/ported connected two-edge
-paths through three different non-note nodes, counted once per workflow across
-all connection types. They do not establish parameter or behavioral equivalence.
+## 4. Profiling & Static Limits (`analyze.py`)
 
-Complexity is a static heuristic: complex means more than 20 non-note nodes, a
-main-edge cycle, a recognized loop node or at least three branching nodes. Simple
-means at most five nodes, no branching and one component; the rest are intermediate.
-Functional categories overlap at workflow level. Operation labels use explicit
-node-specific selectors and distinguish dynamic, missing and unresolved values;
-unknown version-specific defaults are not invented.
-
-## Limits
-
-These checks do not establish n8n version compatibility, importability, execution
-success, expression validity, parameter-schema validity or requirement satisfaction.
-Port bounds, connection types and trigger roles need a verified catalog. Cycles
-are allowed; branch counts and complexity labels do not measure runtime cost.
-Canonical or normalized equality is not proof of behavioral equivalence.
-
-Manifest claims and review labels are user supplied, not independently verified.
-Linked descriptions do not certify accuracy, authorship or licensing. Redaction
-and dependency detection are heuristic: unknown secrets may remain and changed
-parameters or code can require repair. Outputs remain local review candidates.
-
-The standalone inventory's JSON no longer repeats explanatory `limitations`
-arrays or an always-null `metadata` field. These were documentation/placeholders;
-inventory measurements, provenance and duplicate groups retain their meanings.
+- Computes aggregate counts, percentiles (`node_count`, `edge_count`, SCC-condensed `dag_depth`), complexity tiers (`simple`, `intermediate`, `complex`), explicit operation selectors (never inventing missing defaults), functional role categories, and catalog coverage against `configs/n8n-node-catalog.json` into a compact `summary.json` ($< 100\text{ KB}$) and `report.md`.
+- Static validation and redaction are heuristic and do not certify live n8n execution, external API availability, or complete PII removal.

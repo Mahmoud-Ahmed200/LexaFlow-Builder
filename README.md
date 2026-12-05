@@ -1,11 +1,10 @@
 # LexaFlow Builder
 
-Phase 1 tooling for inventorying, cleaning, deduplicating and analyzing local n8n
-workflows. The current work follows the
-[research roadmap](docs/Architecure/builder_module_stepbystep_updated.md).
-There are no runtime dependencies, downloads or workflow executions.
+Module 1 (**Workflow Builder**) of the **LexaFlow** graduation research project: generating, testing, and repairing n8n workflows with compact Large Language Models.
 
-## Setup and checks
+Phase 1 provides a zero-dependency Python pipeline for cleaning, normalizing, deduplicating, clustering, and profiling the raw n8n workflow corpus into a deterministic, SFT-ready dataset (`clean_workflows.jsonl`) shared by both Direct-JSON and IR + Compiler experiments.
+
+## Setup and Checks
 
 Use Python 3.11+:
 
@@ -13,64 +12,36 @@ Use Python 3.11+:
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e '.[dev]' -c constraints-dev.txt
 $python = '.\.venv\Scripts\python.exe'
-& $python -m pytest -q
-& $python -m ruff check src tests
-& $python -m ruff format --check src tests
+& $python -m pytest tests/test_pipeline.py -q
+& $python -m ruff check src/builder/clean.py src/builder/dedup.py src/builder/analyze.py tests/test_pipeline.py
 ```
 
-## Prepare and verify
+## Run Phase 1 Pipeline
 
-Keep `data/raw`, the existing `data/processed/phase1` dataset and historical
-reports. Use a **new output directory** for each preparation run:
+Place raw workflow folders under `data/raw/` (ignored by Git) and run the three stages sequentially:
 
 ```powershell
-$raw = 'data/raw'
-& $python -m builder.verify --input $raw --snapshot reports/raw-before-new.jsonl
-& $python -m builder.prepare --input $raw --output data/processed/run1
-& $python -m builder.prepare --input $raw --output data/processed/run2
-& $python -m builder.verify --input $raw `
-  --output data/processed/run1 --repeat data/processed/run2 `
-  --baseline reports/raw-before-new.jsonl --report reports/verification-new.json
+$python = '.\.venv\Scripts\python.exe'
+& $python -m builder.clean --input data/raw --output data/processed/phase1
+& $python -m builder.dedup --dir data/processed/phase1 --threshold 0.80
+& $python -m builder.analyze --dir data/processed/phase1 --catalog configs/n8n-node-catalog.json
 ```
 
-The verifier checks raw-file hashes, cleaned outputs, audit decisions, duplicate
-links, distributions and byte-for-byte reproducibility. It also checks pipeline
-source hashes, so verify runs with the code that produced them. A preparation run
-is complete only after the command succeeds and `summary.json` exists.
-
-The optional `--archive <original.zip>` verification argument compares archive
-contents with the baseline, including files renamed during extraction.
-
-For inventory without cleaning:
-
-```powershell
-& $python -m builder.inventory --input tests/fixtures --output reports/inventory-new `
-  --catalog configs/inventory-catalog.json --manifest configs/fixture-sources.json
-```
-
-The inventory catalog maps types to roles. The preparation catalog,
-`configs/n8n-node-catalog.json`, records versions for only four types; it is not a
-complete n8n registry. Optional source manifests attach claims only when file
-hashes match. Detailed JSON can contain case-sensitive labels that Windows
-PowerShell 5 `ConvertFrom-Json` cannot read; use Python or a JSON viewer.
-
-## Code and outputs
+## Architecture and Outputs
 
 | Module | Responsibility |
 | --- | --- |
-| `prepare.py` | Cleaning, normalization, deduplication, audit and reports. |
-| `analysis.py` | Operations, dependencies, graph patterns and distributions. |
-| `verify.py` | Input snapshots, output integrity and reproducibility checks. |
-| `reader.py` | Bounded deterministic JSON discovery and read-error records. |
-| `jsonio.py` | Strict JSON parsing and lossless numeric fingerprints. |
-| `validator.py` | Node identities, connection shapes and graph references. |
-| `inventory.py` | Standalone inventory CLI and aggregate statistics. |
-| `provenance.py` | Optional hash-bound source manifests and review labels. |
+| `src/builder/clean.py` | Strict JSON loading, schema/graph validation, overview extraction, UI-noise/sticky-note/credential/cache/row-UUID stripping, secret redaction, and canonical topological ordering. |
+| `src/builder/dedup.py` | Exact canonical workflow deduplication, canonical structural hashing (`structure_hash`), and MinHash LSH + exact Jaccard near-duplicate clustering (`cluster_id`). |
+| `src/builder/analyze.py` | Dataset accounting, duplicate/cluster statistics, node/operation bias & catalog coverage (`configs/n8n-node-catalog.json`), and graph complexity metrics. |
+| `src/builder/overview_extraction.py` | README & Sticky Note overview parser feeding NL-pair generation. |
+| `src/builder/nl_request_generator.py` | Qwen prompt builder and inference utility for natural-language user request synthesis. |
 
-Each prepared run contains `workflows/<group-hash>.json`, `audit.jsonl`,
-`summary.json`, `report.md` and `report.html`. Open the HTML for charts, the
-Markdown for analysis, and the audit for source paths and cleaning decisions.
+### Phase 1 Outputs (`data/processed/phase1/`, Git-ignored)
 
-See [preparation methods and limitations](docs/Dataset/preparation.md), the
-[historical Phase 1 review](docs/phase1-review.md), and the
-[cleanup verification](docs/cleanup-review.md).
+- `clean_workflows.jsonl` — one SFT-normalized workflow record per line (`id`, `source_file`, `source_sha256`, `overview`, `workflow`, `structure_hash`, `cluster_id`).
+- `dropped.csv` — deterministic exclusion log (`source_file,reason`) accounting for every non-retained raw JSON file.
+- `summary.json` — compact (< 100 KB) aggregate distributions, percentiles, and bias metrics.
+- `report.md` — concise Markdown summary of dataset accounting, clustering, node/operation bias, and graph complexity.
+
+See the [Phase 1 Freeze Review](docs/phase1-review.md), [Preparation Guide](docs/Dataset/preparation.md), [Dataset Report](reports/Dataset/dataset.md), and [research roadmap](docs/Architecure/builder_module_stepbystep_updated.md).
