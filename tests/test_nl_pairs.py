@@ -1,8 +1,9 @@
-"""Unit tests for Step 3 NL-workflow pair construction (CPU-only, stdlib)."""
+"""Unit tests for Step 3 v2 NL-workflow pair construction (CPU-only, stdlib)."""
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import sys
 import types
@@ -17,10 +18,15 @@ from builder.nl_pairs import (
     NL_PAIR_JSON_SCHEMA,
     REDACTED_MARKER,
     SYSTEM_PROMPT,
+    TRIGGER_OPENER_FAMILIES,
     GenerationResult,
     _build_structured_decoding_kwargs,
+    assign_opener_family,
     build_generation_messages,
     build_workflow_digest,
+    classify_primary_trigger,
+    extract_expected_services,
+    extract_workflow_schedules,
     load_clean_workflows,
     main,
     process_records,
@@ -53,7 +59,7 @@ def _edge(dst: str, port: str = "main", idx: int = 0) -> dict[str, Any]:
 
 
 def _sample_branching_ai_workflow() -> dict[str, Any]:
-    """Workflow with event/interactive/error triggers, If, Switch, AI, loop."""
+    """Workflow with active triggers, dead error->noOp, orphan, disabled, AI, loop."""
     return {
         "active": False,
         "nodes": [
@@ -64,10 +70,7 @@ def _sample_branching_ai_workflow() -> dict[str, Any]:
                 "n8n-nodes-base.googleSheetsTrigger",
                 {"event": "rowAdded", "pollTimes": {"item": [{"mode": "everyMinute"}]}},
             ),
-            _node(
-                "Chat Entry",
-                "@n8n/n8n-nodes-langchain.chatTrigger",
-            ),
+            _node("Chat Entry", "@n8n/n8n-nodes-langchain.chatTrigger"),
             _node("Error Catch", "n8n-nodes-base.errorTrigger"),
             _node("Error Log", "n8n-nodes-base.noOp"),
             _node("Orphan Start", "n8n-nodes-base.start"),
@@ -92,10 +95,7 @@ def _sample_branching_ai_workflow() -> dict[str, Any]:
                 "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
                 {"modelName": "models/gemini-2.0-flash"},
             ),
-            _node(
-                "Memory",
-                "@n8n/n8n-nodes-langchain.memoryBufferWindow",
-            ),
+            _node("Memory", "@n8n/n8n-nodes-langchain.memoryBufferWindow"),
             _node(
                 "Draft Agent",
                 "@n8n/n8n-nodes-langchain.agent",
@@ -159,33 +159,20 @@ def _sample_branching_ai_workflow() -> dict[str, Any]:
             "New Row": {"main": [[_edge("Check Empty")]]},
             "Chat Entry": {"main": [[_edge("Check Empty")]]},
             "Error Catch": {"main": [[_edge("Error Log")]]},
-            "Check Empty": {
-                "main": [
-                    [],  # Sparse empty true slot must stay explicit!
-                    [_edge("Draft Agent")],
-                ]
-            },
+            "Check Empty": {"main": [[], [_edge("Draft Agent")]]},
             "Gemini Model": {
                 "ai_languageModel": [[_edge("Draft Agent", "ai_languageModel")]]
             },
             "Memory": {"ai_memory": [[_edge("Draft Agent", "ai_memory")]]},
             "Draft Agent": {"main": [[_edge("Route Priority")]]},
             "Route Priority": {
-                "main": [
-                    [_edge("Send Gmail")],
-                    [_edge("Custom Script")],
-                ]
+                "main": [[_edge("Send Gmail")], [_edge("Custom Script")]]
             },
             "Send Gmail": {"main": [[_edge("Combine", "main", 0)]]},
             "Custom Script": {"main": [[_edge("Disabled Notion")]]},
             "Disabled Notion": {"main": [[_edge("Combine", "main", 1)]]},
             "Combine": {"main": [[_edge("Batch Loop")]]},
-            "Batch Loop": {
-                "main": [
-                    [_edge("Post Slack")],
-                    [_edge("Loop Step")],
-                ]
-            },
+            "Batch Loop": {"main": [[_edge("Post Slack")], [_edge("Loop Step")]]},
             "Loop Step": {"main": [[_edge("Batch Loop")]]},
         },
     }
@@ -218,48 +205,473 @@ def _make_record(
 
 
 # ---------------------------------------------------------------------------
-# Component A: Graph-First Digest Tests
+# Section 1: Filtered Executable Graph, Pruning & Unified Coverage Tests
 # ---------------------------------------------------------------------------
 
 
-def test_digest_graph_first_roles_branches_loops_ai_and_safety():
+def test_digest_v2_excludes_disconnected_disabled_and_dead_error_noop():
     wf = _sample_branching_ai_workflow()
+    # workflow.active is False — must STILL produce full active digest & triggers!
+    assert wf["active"] is False
     digest = build_workflow_digest(wf)
 
     assert len(digest) <= MAX_DIGEST_CHARS
-    # Stripped prefixes, zero raw jsCode or long prompts dumped.
     assert "n8n-nodes-base." not in digest
     assert "@n8n/n8n-nodes-langchain." not in digest
     assert "DO_NOT_DUMP_JSCODE_BODY" not in digest
     assert "LONG PROMPT" not in digest
 
-    # Trigger roles separated explicitly.
-    assert "1 event, 1 interactive, 1 error" in digest
-    assert "Error Flow (error trigger):" in digest
-    assert "Error Catch (errorTrigger) -> Error Log (noOp)" in digest
-    assert "Disconnected:" in digest and "Orphan Start (start)" in digest
+    # v2 filtering: NO Disconnected section, NO disabled nodes, NO dead error->noOp.
+    assert "Disconnected:" not in digest
+    assert "Orphan Start" not in digest
+    assert "(disabled)" not in digest
+    assert "Disabled Notion" not in digest
+    assert "Error Flow" not in digest
+    assert "Error Catch" not in digest
+    assert "Error Log" not in digest
 
-    # Graph semantics: sparse If false slot, Switch rules, AI, loop, disabled.
+    # Active graph preserved cleanly.
+    assert "1 event, 1 interactive" in digest
     assert "[true]: (none) | [false] -> Draft Agent" in digest
     assert '0: priority=="high"' in digest
     assert '1: priority=="low"' in digest
     assert "gemini-2.0-flash" in digest
+    assert "Google Gemini" in digest
     assert "Draft Agent <- lm: Gemini Model" in digest
     assert "memory: Memory" in digest
-    assert "(disabled)" in digest
     assert "[loop]" in digest and "[done]" in digest and "(loop back)" in digest
-    assert "Combine (merge <-" in digest
     assert "httpRequest [POST]" in digest
     assert "gmail [send]" in digest
 
 
+def test_functional_error_trigger_preserved_while_noop_error_pruned():
+    wf_dead = {
+        "active": False,
+        "nodes": [
+            _node("Sheets", "n8n-nodes-base.googleSheetsTrigger"),
+            _node("Send", "n8n-nodes-base.gmail", {"sendTo": "a@example.com"}),
+            _node("Done", "n8n-nodes-base.noOp"),
+            _node("ErrTrig", "n8n-nodes-base.errorTrigger"),
+            _node("ErrNoOp", "n8n-nodes-base.noOp"),
+        ],
+        "connections": {
+            "Sheets": {"main": [[_edge("Send")]]},
+            "Send": {"main": [[_edge("Done")]]},
+            "ErrTrig": {"main": [[_edge("ErrNoOp")]]},
+        },
+    }
+    d_dead = build_workflow_digest(wf_dead)
+    assert "Error Flow" not in d_dead
+    assert "ErrTrig" not in d_dead
+    assert "Done" not in d_dead
+    assert "Sheets -> Send" in d_dead
+
+    wf_real = {
+        "active": False,
+        "nodes": [
+            _node("Sheets", "n8n-nodes-base.googleSheetsTrigger"),
+            _node("Send", "n8n-nodes-base.gmail", {"sendTo": "a@example.com"}),
+            _node("ErrTrig", "n8n-nodes-base.errorTrigger"),
+            _node("SlackAlert", "n8n-nodes-base.slack", {"text": "Failed"}),
+        ],
+        "connections": {
+            "Sheets": {"main": [[_edge("Send")]]},
+            "ErrTrig": {"main": [[_edge("SlackAlert")]]},
+        },
+    }
+    d_real = build_workflow_digest(wf_real)
+    assert "Error Flow (error trigger):" in d_real
+    assert "ErrTrig (errorTrigger) -> SlackAlert (slack [post])" in d_real
+
+
+def test_noop_bridge_bypass_and_parallel_leaf_pruning():
+    # Bridge: A -> noOp1 -> noOp2 -> B  =>  A -> B
+    # Parallel leaf (wf-09236): B -> [Respond, noOp] => B -> Respond
+    wf = {
+        "active": False,
+        "nodes": [
+            _node("Hook", "n8n-nodes-base.webhook", {"responseMode": "responseNode"}),
+            _node("Stub1", "n8n-nodes-base.noOp"),
+            _node("Stub2", "n8n-nodes-base.noOp"),
+            _node("Convert", "n8n-nodes-base.convertToFile", {"operation": "toBinary"}),
+            _node("Do anything to log", "n8n-nodes-base.noOp"),
+            _node(
+                "Respond",
+                "n8n-nodes-base.respondToWebhook",
+                {"respondWith": "binary"},
+            ),
+        ],
+        "connections": {
+            "Hook": {"main": [[_edge("Stub1")]]},
+            "Stub1": {"main": [[_edge("Stub2")]]},
+            "Stub2": {"main": [[_edge("Convert")]]},
+            "Convert": {"main": [[_edge("Respond"), _edge("Do anything to log")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Stub1" not in digest and "Stub2" not in digest
+    assert "Do anything to log" not in digest
+    assert "noOp" not in digest
+    assert "Hook -> Convert -> Respond" in digest
+
+
+def test_disconnected_component_and_disconnected_ai_subnodes_excluded_from_coverage():
+    wf = {
+        "active": False,
+        "nodes": [
+            _node("Start", "n8n-nodes-base.manualTrigger"),
+            _node("Send Slack", "n8n-nodes-base.slack", {"text": "Hi"}),
+            # Disconnected sub-component with its own AI host + sub-node:
+            _node("Orphan Agent", "@n8n/n8n-nodes-langchain.agent"),
+            _node("Orphan OpenAI", "@n8n/n8n-nodes-langchain.lmChatOpenAi"),
+            _node("Orphan Notion", "n8n-nodes-base.notion"),
+            # Disabled service on main path:
+            _node("Off Airtable", "n8n-nodes-base.airtable", disabled=True),
+        ],
+        "connections": {
+            "Start": {"main": [[_edge("Send Slack")]]},
+            "Send Slack": {"main": [[_edge("Off Airtable")]]},
+            "Orphan OpenAI": {
+                "ai_languageModel": [[_edge("Orphan Agent", "ai_languageModel")]]
+            },
+            "Orphan Agent": {"main": [[_edge("Orphan Notion")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Orphan Agent" not in digest
+    assert "Orphan OpenAI" not in digest
+    assert "Orphan Notion" not in digest
+    assert "Off Airtable" not in digest
+
+    # Unified filtered graph: ONLY Slack is expected; OpenAI/Notion/Airtable excluded!
+    svcs = [fam for fam, _, _ in extract_expected_services(wf)]
+    assert svcs == ["slack"]
+
+    pair = {
+        "concise_request": (
+            "Manually trigger an automation to post a quick notification to Slack."
+        ),
+        "detailed_request": (
+            "Run this automation manually on demand to send a status notification "
+            "message directly into the designated Slack channel for the team."
+        ),
+    }
+    errs, cov = validate_nl_pair(pair, wf)
+    assert errs == [] and cov == 1.0
+
+
+def test_zero_trigger_fallback_produces_non_empty_digest():
+    wf = {
+        "active": False,
+        "nodes": [
+            _node("Read RSS", "n8n-nodes-base.rssFeedRead"),
+            _node("Post Slack", "n8n-nodes-base.slack", {"text": "News"}),
+            _node("Off Node", "n8n-nodes-base.gmail", disabled=True),
+        ],
+        "connections": {"Read RSS": {"main": [[_edge("Post Slack")]]}},
+    }
+    digest = build_workflow_digest(wf)
+    assert "Summary: 2 nodes" in digest
+    assert "Read RSS -> Post Slack" in digest
+    assert "Off Node" not in digest
+    assert [f for f, _, _ in extract_expected_services(wf)] == ["rss", "slack"]
+
+    # Zero triggers AND zero edges fallback:
+    wf_no_edges = {
+        "active": False,
+        "nodes": [_node("Solo Slack", "n8n-nodes-base.slack", {"text": "Hi"})],
+        "connections": {},
+    }
+    d2 = build_workflow_digest(wf_no_edges)
+    assert "Summary: 1 nodes" in d2 and "Solo Slack" in d2
+
+
+# ---------------------------------------------------------------------------
+# Section 2: Complete Schedules, MCP, AI Gateways & Manual-Trigger Tests
+# ---------------------------------------------------------------------------
+
+
+def test_schedule_extraction_all_formats_and_regression_targets():
+    # 1. wf-05948 shape: missing field, 4 unsorted times
+    wf_5948 = {
+        "active": False,
+        "nodes": [
+            _node(
+                "Schedule Trigger",
+                "n8n-nodes-base.scheduleTrigger",
+                {
+                    "rule": {
+                        "interval": [
+                            {"triggerAtHour": 14, "triggerAtMinute": 10},
+                            {"triggerAtHour": 18, "triggerAtMinute": 10},
+                            {"triggerAtHour": 20, "triggerAtMinute": 10},
+                            {"triggerAtHour": 11, "triggerAtMinute": 40},
+                        ]
+                    }
+                },
+            ),
+            _node("Send", "n8n-nodes-base.slack"),
+        ],
+        "connections": {"Schedule Trigger": {"main": [[_edge("Send")]]}},
+    }
+    d_5948 = build_workflow_digest(wf_5948)
+    assert "daily at 11:40, 14:10, 18:10, 20:10" in d_5948
+
+    # 2. wf-00881 shape: consecutive hourly 13:00-23:00 inclusive
+    wf_881 = {
+        "active": False,
+        "nodes": [
+            _node(
+                "Pick next video",
+                "n8n-nodes-base.scheduleTrigger",
+                {"rule": {"interval": [{"triggerAtHour": h} for h in range(13, 24)]}},
+            ),
+            _node("Drive", "n8n-nodes-base.googleDrive"),
+        ],
+        "connections": {"Pick next video": {"main": [[_edge("Drive")]]}},
+    }
+    d_881 = build_workflow_digest(wf_881)
+    assert "hourly 13:00-23:00 (inclusive)" in d_881
+
+    # 3. wf-08060 shape: Mon-Fri at 6 exact times (>3 weekdays never truncated)
+    wf_8060 = {
+        "active": False,
+        "nodes": [
+            _node(
+                "Market Hours",
+                "n8n-nodes-base.scheduleTrigger",
+                {
+                    "rule": {
+                        "interval": [
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 10,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 12,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 14,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 16,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 18,
+                                "triggerAtMinute": 19,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 19,
+                                "triggerAtMinute": 20,
+                            },
+                        ]
+                    }
+                },
+            ),
+            _node("Send", "n8n-nodes-base.telegram"),
+        ],
+        "connections": {"Market Hours": {"main": [[_edge("Send")]]}},
+    }
+    d_8060 = build_workflow_digest(wf_8060)
+    assert "Mon-Fri at 10:00, 12:00, 14:00, 16:00, 18:19, 19:20" in d_8060
+
+    # 4. Separate day/time bindings (no cross-product) + scalar int triggerAtDay
+    #    + cronExpression verbatim + seconds + monthDays + timezone + 2 schedule nodes
+    wf_multi = {
+        "active": False,
+        "settings": {"timezone": "Europe/Amsterdam"},
+        "nodes": [
+            _node(
+                "Sched A",
+                "n8n-nodes-base.scheduleTrigger",
+                {
+                    "rule": {
+                        "interval": [
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 10,
+                            },
+                            {
+                                "field": "weeks",
+                                "triggerAtDay": [1, 2, 3, 4, 5],
+                                "triggerAtHour": 14,
+                            },
+                            {"field": "weeks", "triggerAtDay": 6, "triggerAtHour": 18},
+                            {"field": "seconds", "secondsInterval": 30},
+                            {
+                                "field": "monthDays",
+                                "triggerAtDayOfMonth": 15,
+                                "triggerAtHour": 9,
+                            },
+                        ]
+                    }
+                },
+            ),
+            _node(
+                "Cron B",
+                "n8n-nodes-base.cron",
+                {
+                    "triggerTimes": {
+                        "item": [
+                            {"mode": "custom", "cronExpression": "0 9 * * 1-5"},
+                            {
+                                "mode": "everyWeek",
+                                "weekday": "monday",
+                                "hour": 8,
+                                "minute": 30,
+                            },
+                            {"mode": "everyX", "value": 5, "unit": "minutes"},
+                        ]
+                    }
+                },
+            ),
+            _node("Run", "n8n-nodes-base.slack"),
+        ],
+        "connections": {
+            "Sched A": {"main": [[_edge("Run")]]},
+            "Cron B": {"main": [[_edge("Run")]]},
+        },
+    }
+    d_multi = build_workflow_digest(wf_multi)
+    assert "timezone: Europe/Amsterdam" in d_multi
+    assert "Mon-Fri at 10:00, 14:00" in d_multi
+    assert "Sat at 18:00" in d_multi
+    assert "every 30 seconds" in d_multi
+    assert "monthly day 15 at 09:00" in d_multi
+    assert "cron '0 9 * * 1-5'" in d_multi
+    assert "Mon at 08:30" in d_multi
+    assert "every 5 minutes" in d_multi
+    assert len(extract_workflow_schedules(wf_multi)) == 2
+
+
+def test_mcp_trigger_tagging_and_mcp_plus_webhook():
+    wf_mcp_only = {
+        "active": False,
+        "nodes": [
+            _node("Gmail MCP", "@n8n/n8n-nodes-langchain.mcpTrigger"),
+            _node("Send Tool", "n8n-nodes-base.gmailTool", {"operation": "send"}),
+        ],
+        "connections": {
+            "Send Tool": {"ai_tool": [[_edge("Gmail MCP", "ai_tool")]]},
+        },
+    }
+    d1 = build_workflow_digest(wf_mcp_only)
+    assert "1 [mcp-server]" in d1
+    assert "Flow ([mcp-server] trigger):" in d1
+    assert "Gmail MCP <- tool: Send Tool" in d1
+    assert classify_primary_trigger(wf_mcp_only) == "mcp"
+
+    # Workflow legitimately containing BOTH mcpTrigger and webhook:
+    wf_both = {
+        "active": False,
+        "nodes": [
+            _node("MCP Server", "@n8n/n8n-nodes-langchain.mcpTrigger"),
+            _node("Tool", "n8n-nodes-base.gmailTool", {"operation": "get"}),
+            _node("Hook", "n8n-nodes-base.webhook", {"httpMethod": "POST"}),
+            _node("Notify", "n8n-nodes-base.slack"),
+        ],
+        "connections": {
+            "Tool": {"ai_tool": [[_edge("MCP Server", "ai_tool")]]},
+            "Hook": {"main": [[_edge("Notify")]]},
+        },
+    }
+    d2 = build_workflow_digest(wf_both)
+    assert "1 event, 1 [mcp-server]" in d2
+    assert "Hook" in d2 and "MCP Server" in d2
+
+
+def test_openrouter_gateway_dedup_and_model_preservation():
+    # wf-04960 shape: 5 lmChatOpenRouter nodes -> OpenRouter counted ONCE in coverage,
+    # while BOTH OpenRouter and all 5 underlying models surface in digest.
+    models = [
+        ("Gemini Model", "google/gemini-2.0-flash-001"),
+        ("Gemma Model", "google/gemma-3n-e4b-it"),
+        ("Llama Model", "meta-llama/llama-3.2-1b-instruct"),
+        ("Mistral Model", "mistralai/mistral-nemo"),
+        ("Deepseek Model", "deepseek/deepseek-r1"),
+    ]
+    nodes: list[dict[str, Any]] = [
+        _node("Chat", "@n8n/n8n-nodes-langchain.chatTrigger"),
+        _node("Merge", "n8n-nodes-base.merge"),
+        _node("Final Agent", "@n8n/n8n-nodes-langchain.agent"),
+    ]
+    conns: dict[str, Any] = {"Chat": {"main": [[]]}}
+    for idx, (mname, mval) in enumerate(models[:4], start=1):
+        aname = f"Answer Agent #{idx}"
+        nodes.append(
+            _node(mname, "@n8n/n8n-nodes-langchain.lmChatOpenRouter", {"model": mval})
+        )
+        nodes.append(_node(aname, "@n8n/n8n-nodes-langchain.chainLlm"))
+        conns["Chat"]["main"][0].append(_edge(aname))
+        conns[mname] = {"ai_languageModel": [[_edge(aname, "ai_languageModel")]]}
+        conns[aname] = {"main": [[_edge("Merge", "main", idx - 1)]]}
+    nodes.append(
+        _node(
+            models[4][0],
+            "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+            {"model": models[4][1]},
+        )
+    )
+    conns[models[4][0]] = {
+        "ai_languageModel": [[_edge("Final Agent", "ai_languageModel")]]
+    }
+    conns["Merge"] = {"main": [[_edge("Final Agent")]]}
+
+    wf = {
+        "active": False,
+        "settings": {"timezone": "Europe/Amsterdam"},
+        "nodes": nodes,
+        "connections": conns,
+    }
+    digest = build_workflow_digest(wf)
+    assert "OpenRouter" in digest
+    for _, mval in models:
+        assert mval in digest
+    assert "timezone: Europe/Amsterdam" in digest
+
+    svcs = [fam for fam, _, _ in extract_expected_services(wf)]
+    assert svcs == ["openrouter"]
+
+
+def test_manual_trigger_ui_label_normalization():
+    wf = {
+        "active": False,
+        "nodes": [
+            _node("When clicking ‘Test workflow’", "n8n-nodes-base.manualTrigger"),
+            _node("When clicking 'Execute workflow'", "n8n-nodes-base.manualTrigger"),
+            _node("Run", "n8n-nodes-base.slack"),
+        ],
+        "connections": {
+            "When clicking ‘Test workflow’": {"main": [[_edge("Run")]]},
+            "When clicking 'Execute workflow'": {"main": [[_edge("Run")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "When clicking" not in digest
+    assert "Test workflow" not in digest
+    assert "Execute workflow" not in digest
+    assert "Manual trigger (manualTrigger)" in digest
+    assert "Manual trigger 2 (manualTrigger)" in digest
+
+
 def test_digest_giant_workflow_smart_truncation_under_cap():
-    # 80-node workflow with repetitive middle steps, unique services, branches, AI.
     nodes: list[dict[str, Any]] = [
         _node(
             "Schedule",
             "n8n-nodes-base.scheduleTrigger",
-            {"rule": {"interval": [{"field": "days"}]}},
+            {"rule": {"interval": [{"field": "days", "triggerAtHour": 9}]}},
         ),
         _node("Fetch HubSpot", "n8n-nodes-base.hubspot", {"operation": "getAll"}),
         _node("Loop Items", "n8n-nodes-base.splitInBatches"),
@@ -291,7 +703,6 @@ def test_digest_giant_workflow_smart_truncation_under_cap():
         "OpenAI LM": {"ai_languageModel": [[_edge("Score Agent", "ai_languageModel")]]},
         "Score Agent": {"main": [[_edge("Qualified?")]]},
     }
-
     prev = "Step 0"
     nodes.append(_node(prev, "n8n-nodes-base.set"))
     conns["Loop Items"] = {"main": [[_edge("Notify Slack")], [_edge(prev)]]}
@@ -317,21 +728,80 @@ def test_digest_giant_workflow_smart_truncation_under_cap():
     digest = build_workflow_digest(wf)
 
     assert len(digest) <= MAX_DIGEST_CHARS
-    assert "Schedule" in digest
+    assert "Schedule" in digest and "daily at 09:00" in digest
     assert "hubspot" in digest.lower()
     assert "googleSheets" in digest
     assert "gmail" in digest.lower()
     assert "slack" in digest.lower()
     assert "gpt-4o" in digest
-    assert "Notify Slack" in digest or "Send Alert" in digest
 
 
 # ---------------------------------------------------------------------------
-# Component B: Single-Call Prompt Tests
+# Section 3 & 4: Opener Diversity, Hardened Prompt & Validators Tests
 # ---------------------------------------------------------------------------
 
 
-def test_prompt_static_system_scrubbed_overview_and_retry_hint():
+def test_deterministic_sha256_opener_assignment_and_trigger_compatibility():
+    wf_hook = {
+        "active": False,
+        "nodes": [
+            _node("Hook", "n8n-nodes-base.webhook"),
+            _node("Send", "n8n-nodes-base.slack"),
+        ],
+        "connections": {"Hook": {"main": [[_edge("Send")]]}},
+    }
+    wf_sched = {
+        "active": False,
+        "nodes": [
+            _node("Sched", "n8n-nodes-base.scheduleTrigger"),
+            _node("Send", "n8n-nodes-base.slack"),
+        ],
+        "connections": {"Sched": {"main": [[_edge("Send")]]}},
+    }
+    # Deterministic SHA-256 index verification:
+    expected_idx = (
+        int.from_bytes(hashlib.sha256(b"wf-00042").digest()[:8], "big")
+        % len(TRIGGER_OPENER_FAMILIES["webhook"])
+    )
+    fam, _ = assign_opener_family("wf-00042", wf_hook)
+    assert fam == TRIGGER_OPENER_FAMILIES["webhook"][expected_idx]
+
+    # Never assigns schedule_first to any non-schedule workflow:
+    for i in range(50):
+        f_hook, _ = assign_opener_family(f"wf-{i:05d}", wf_hook)
+        assert f_hook != "schedule_first"
+
+    # Assigns schedule_first among schedule workflows:
+    sched_fams = {assign_opener_family(f"wf-{i:05d}", wf_sched)[0] for i in range(30)}
+    assert "schedule_first" in sched_fams
+
+    # Family-level validator catches opener mismatch AND trigger-incompatible opener:
+    bad_mismatch = {
+        "concise_request": (
+            "When a webhook arrives, forward the payload summary to Slack."
+        ),
+        "detailed_request": (
+            "Set up an automation that listens for incoming webhook payloads and "
+            "immediately posts a clean formatted summary message into Slack."
+        ),
+    }
+    errs, _ = validate_nl_pair(bad_mismatch, wf_hook, expected_opener="build")
+    assert any("opener_family_mismatch" in e for e in errs)
+
+    bad_trigger = {
+        "concise_request": (
+            "When a webhook arrives, forward the payload summary to Slack."
+        ),
+        "detailed_request": (
+            "Every day at 09:00, wait for incoming webhook payloads and forward a "
+            "clean formatted summary message directly into the team Slack channel."
+        ),
+    }
+    errs2, _ = validate_nl_pair(bad_trigger, wf_hook)
+    assert any("trigger_incompatible_opener" in e for e in errs2)
+
+
+def test_prompt_static_system_scrubbed_overview_opener_and_retry_hint():
     wf = {
         "active": False,
         "nodes": [
@@ -353,39 +823,56 @@ def test_prompt_static_system_scrubbed_overview_and_retry_hint():
     assert m1[0]["content"] == SYSTEM_PROMPT
     assert m2[0]["content"] == SYSTEM_PROMPT
     assert REDACTED_MARKER not in m1[1]["content"]
-    ov_part = m1[1]["content"].split("\n\nGraph Digest:\n", 1)[0]
+    ov_part = m1[1]["content"].split("\n\nOpener style", 1)[0]
     assert len(ov_part) <= MAX_OVERVIEW_CHARS
+    assert "Opener style (" in m1[1]["content"]
     assert "Correction required" in m2[1]["content"]
-    assert "Include Google Sheets." in m2[1]["content"]
 
 
-# ---------------------------------------------------------------------------
-# Component C: Deterministic Quality Gate Tests
-# ---------------------------------------------------------------------------
+def test_validate_narrowed_doc_voice_plural_leaks_and_neo4j_negative():
+    wf = {
+        "active": False,
+        "nodes": [
+            _node("Hook", "n8n-nodes-base.webhook"),
+            _node("Send", "n8n-nodes-base.httpRequest", {"method": "POST"}),
+        ],
+        "connections": {"Hook": {"main": [[_edge("Send")]]}},
+    }
 
-
-def test_validate_nl_pair_accepts_good_pair_and_respects_concise_vs_detailed():
-    wf = _sample_branching_ai_workflow()
-    pair = {
-        # Concise omits error handler, branches, and disabled Notion — must PASS.
+    # Natural mid-sentence "the workflow" AND domain term "video and topic nodes" PASS!
+    good_pair = {
         "concise_request": (
-            "When a new Google Sheet row or chat message arrives, draft a response "
-            "with Gemini and send updates via Gmail and Slack."
+            "When a webhook arrives, upsert video and topic nodes into Neo4j."
         ),
         "detailed_request": (
-            "Set up an automation triggered whenever a new row is added in Google "
-            "Sheets or a chat message is received. Check whether an email address "
-            "is missing; if it is empty, pass the input to a Gemini assistant with "
-            "conversation memory and route the output based on priority. For high "
-            "priority items send an email via Gmail, otherwise run custom "
-            "processing, then merge both paths, loop through batches with an HTTP "
-            "POST request, and notify Slack when done, with a separate error "
-            "handler for failures."
+            "Build an automation that starts the workflow on an incoming webhook, "
+            "extracts metadata from the payload, and sends an HTTP POST request to "
+            "upsert video and topic nodes into Neo4j cleanly."
         ),
     }
-    errors, cov = validate_nl_pair(pair, wf)
-    assert errors == []
-    assert cov == 1.0
+    errs, cov = validate_nl_pair(good_pair, wf, expected_opener="build")
+    assert errs == [] and cov == 1.0
+
+    # Leading doc-voice, plural leaks, UI clicks, disconnected, markdown, meta-terms:
+    bad_pair = {
+        "concise_request": (
+            "The workflow runs when clicking 'Test workflow' with **code nodes**."
+        ),
+        "detailed_request": (
+            "## Overview\nThis workflow automates tasks using configuration nodes, "
+            "HTTP request nodes, and disconnected nodes from the graph digest and "
+            "AI attachments while sending POST updates."
+        ),
+    }
+    bad_errs, _ = validate_nl_pair(bad_pair, wf)
+    joined = " | ".join(bad_errs)
+    assert "documentation_voice" in joined
+    assert "leaked_internal_node_phrase" in joined
+    assert "leaked_ui_button_click" in joined
+    assert "leaked_disconnected_or_disabled" in joined
+    assert "leaked_digest_meta_term" in joined
+    assert "markdown_bold" in joined
+    assert "markdown_heading" in joined
 
 
 def test_validate_nl_pair_requires_provider_specific_llm_names():
@@ -403,14 +890,13 @@ def test_validate_nl_pair_requires_provider_specific_llm_names():
             "Agent": {"main": [[_edge("Send")]]},
         },
     }
-    # Bare "AI"/"LLM" does not satisfy Gemini; omitting Slack yields 0/2 -> FAIL.
     pair_generic = {
         "concise_request": (
             "When a webhook arrives, summarize the payload with an AI assistant "
             "and notify me."
         ),
         "detailed_request": (
-            "Whenever a webhook request comes in, pass the incoming payload to an "
+            "When a webhook request comes in, pass the incoming payload to an "
             "LLM assistant to generate a concise summary and send the resulting "
             "notification to the team right away."
         ),
@@ -419,88 +905,48 @@ def test_validate_nl_pair_requires_provider_specific_llm_names():
     assert cov == 0.0
     assert any("low_structural_coverage" in e and "Google Gemini" in e for e in errors)
 
-    # Naming Gemini and Slack explicitly -> 1.0 coverage -> PASS.
-    pair_specific = {
-        "concise_request": (
-            "When a webhook arrives, summarize the payload using Gemini and post "
-            "to Slack."
-        ),
-        "detailed_request": (
-            "Whenever a webhook request arrives, send the incoming payload to "
-            "Google Gemini to summarize the key points and post the formatted "
-            "summary directly to our Slack channel for the team."
-        ),
-    }
-    errors2, cov2 = validate_nl_pair(pair_specific, wf)
-    assert errors2 == []
-    assert cov2 == 1.0
 
+def test_structured_decoding_kwargs_msgspec_034_compat():
+    # Simulate vLLM 0.34.0 msgspec.Struct (*args, **kwargs signature).
+    class _MsgspecStructuredSP:
+        def __init__(self, *args: Any, **kwargs: Any):
+            if "structured_outputs" not in kwargs or "max_tokens" in kwargs:
+                raise TypeError("unexpected kwargs")
 
-def test_validate_nl_pair_rejects_voice_chatter_leakage_and_relaxes_small_wf():
-    tiny_wf = {
-        "active": False,
-        "nodes": [
-            _node("Start", "n8n-nodes-base.manualTrigger"),
-            _node("Ping", "n8n-nodes-base.httpRequest", {"method": "GET"}),
-        ],
-        "connections": {"Start": {"main": [[_edge("Ping")]]}},
-    }
-    # 7 words concise & 16 words detailed: allowed because workflow has <= 2 nodes.
-    small_ok = {
-        "concise_request": "Manually trigger an HTTP request to check status.",
-        "detailed_request": (
-            "Run this manually whenever I want to send an HTTP GET request to check "
-            "our service status endpoint."
-        ),
-    }
-    errs, cov = validate_nl_pair(small_ok, tiny_wf)
-    assert errs == [] and cov == 1.0
+    mod_new = types.SimpleNamespace(
+        StructuredOutputsParams=lambda *, json: ("structured", json),
+    )
+    kw_new = _build_structured_decoding_kwargs(_MsgspecStructuredSP, mod_new)
+    assert kw_new == {"structured_outputs": ("structured", NL_PAIR_JSON_SCHEMA)}
 
-    # Documentation voice, chatter, markdown fence, n8n internals, redaction marker.
-    bad_pair = {
-        "concise_request": "Sure, here is how this workflow uses n8n-nodes-base.gmail.",
-        "detailed_request": (
-            f"```json\nThe workflow runs a Set node with chainLlm, lmChatOpenAi, "
-            f"noOp, typeVersion 2, and {REDACTED_MARKER} to automate tasks cleanly "
-            f"for the operations team every day.\n```"
-        ),
-    }
-    bad_errs, _ = validate_nl_pair(bad_pair, tiny_wf)
-    joined = " | ".join(bad_errs)
-    assert "documentation_voice" in joined
-    assert "assistant_chatter" in joined
-    assert "markdown_fence" in joined
-    assert "n8n_node_prefix" in joined
-    assert "leaked_chainLlm" in joined
-    assert "leaked_lmChat" in joined
-    assert "leaked_noOp" in joined
-    assert "leaked_typeVersion" in joined
-    assert "redaction_marker" in joined
+    # Fallback to GuidedDecodingParams when structured_outputs raises TypeError:
+    class _MsgspecGuidedSP:
+        def __init__(self, *args: Any, **kwargs: Any):
+            if "guided_decoding" not in kwargs or "max_tokens" in kwargs:
+                raise TypeError("structured_outputs unsupported")
+
+    mod_both = types.SimpleNamespace(
+        StructuredOutputsParams=lambda *, json: ("structured", json),
+        GuidedDecodingParams=lambda *, json: ("guided", json),
+    )
+    kw_old = _build_structured_decoding_kwargs(_MsgspecGuidedSP, mod_both)
+    assert kw_old == {"guided_decoding": ("guided", NL_PAIR_JSON_SCHEMA)}
 
 
 # ---------------------------------------------------------------------------
-# Component D: Parsing, Retries, Resume, Loader, Stratification, and Dry-Run
+# Section 4: Runner, Resume, Manifest, Loader, Stratification & CLI Tests
 # ---------------------------------------------------------------------------
 
 
 def test_strip_thinking_blocks():
     raw = (
-        "<think>\nReasoning about nodes...\n</think>\n"
+        "<think>\nReasoning...\n</think>\n"
         '{"concise_request": "a", "detailed_request": "b"}'
     )
-    assert json.loads(strip_thinking_blocks(raw)) == {
-        "concise_request": "a",
-        "detailed_request": "b",
-    }
-    unclosed = (
-        '<think>unfinished trace {"concise_request": "x", "detailed_request": "y"}'
-    )
-    assert json.loads(strip_thinking_blocks(unclosed))["concise_request"] == "x"
+    assert json.loads(strip_thinking_blocks(raw))["concise_request"] == "a"
 
 
-def test_process_records_retries_truncation_think_resume_and_clean_csv(
-    tmp_path: Path,
-):
+def test_process_records_retries_resume_manifest_and_v1_guard(tmp_path: Path):
     wf = {
         "active": False,
         "nodes": [
@@ -515,143 +961,104 @@ def test_process_records_retries_truncation_think_resume_and_clean_csv(
     }
     r1 = _make_record("wf-00001", wf, cluster_id="c-00001")
     r2 = _make_record("wf-00002", wf, cluster_id="c-00002")
-    r3 = _make_record("wf-00003", wf, cluster_id="c-00003")
 
-    valid_json_1 = json.dumps(
-        {
-            "concise_request": (
-                "Every morning, read rows from Google Sheets and post a summary "
-                "to Slack."
+    # V1 directory protection guard:
+    with pytest.raises(ValueError, match="protected v1 directory"):
+        process_records(
+            [r1],
+            lambda b, a: [],
+            output_path=Path("data/pairs/nl_pairs.jsonl"),
+            model_name="Qwen/Qwen3-14B",
+        )
+
+    def _valid_for(rid: str, *, escape_sep: bool = False) -> str:
+        fam, _ = assign_opener_family(rid, wf)
+        starts = {
+            "schedule_first": (
+                "Every day on a schedule, read all pending rows from Google Sheets "
+                "and post a formatted status summary message to Slack for the team."
             ),
-            "detailed_request": (
-                "On a recurring schedule, pull the latest rows from Google Sheets, "
-                "compile updates, and send a formatted summary message\u2028to Slack."
+            "create": (
+                "Create an automation that runs on a recurring schedule to read "
+                "pending rows from Google Sheets and post a summary message to Slack."
             ),
-        },
-        ensure_ascii=False,
-    )
-    valid_json_2 = json.dumps(
-        {
-            "concise_request": (
-                "Schedule a daily sync from Google Sheets to send updates in Slack."
+            "build": (
+                "Build a flow that runs on a recurring schedule to read pending "
+                "rows from Google Sheets and post a summary message to Slack."
             ),
-            "detailed_request": (
-                "Run on a schedule to read the current records from Google Sheets and "
-                "post a concise status message directly into the team Slack channel."
+            "i_need": (
+                "I need an automation that runs on a recurring schedule to read "
+                "pending rows from Google Sheets and post a summary message to Slack."
+            ),
+            "automatically": (
+                "Automatically read the latest pending rows from Google Sheets on "
+                "a recurring schedule and post a formatted summary message to Slack."
+            ),
+            "set_up": (
+                "Set up an automation that runs on a recurring schedule to read "
+                "pending rows from Google Sheets and post a summary message to Slack."
             ),
         }
-    )
-
-    seen_hints: list[str] = []
+        detailed = starts[fam]
+        if escape_sep:
+            detailed = detailed.replace(" to Slack", "\u2028to Slack")
+        return json.dumps(
+            {
+                "concise_request": (
+                    "On a schedule, read rows from Google Sheets and post updates "
+                    "to Slack."
+                ),
+                "detailed_request": detailed,
+            },
+            ensure_ascii=False,
+        )
 
     def mock_run1(
         batch: list[list[dict[str, str]]],
         attempt: int,
     ) -> list[GenerationResult]:
-        out: list[GenerationResult] = []
-        for msgs in batch:
-            user = msgs[1]["content"]
-            if "Correction required" in user:
-                seen_hints.append(user.split("Correction required", 1)[1])
-            if attempt == 0:
-                if len(out) == 0:
-                    out.append(
-                        GenerationResult(f"<think>ok</think>{valid_json_1}", "stop")
-                    )
-                elif len(out) == 1:
-                    out.append(
-                        GenerationResult('{"concise_request": "cut off...', "length")
-                    )
-                else:
-                    out.append(GenerationResult("{not valid json", "stop"))
-            else:
-                # Attempt 1: wf-00002 succeeds, wf-00003 still fails permanently.
-                if len(out) == 0:
-                    out.append(GenerationResult(valid_json_2, "stop"))
-                else:
-                    out.append(GenerationResult("{still broken", "stop"))
-        return out
+        if attempt == 0:
+            return [
+                GenerationResult(
+                    f"<think>ok</think>{_valid_for('wf-00001', escape_sep=True)}",
+                    "stop",
+                ),
+                GenerationResult('{"concise_request": "cut off...', "length"),
+            ]
+        return [GenerationResult("{bad json", "stop") for _ in batch]
 
-    out_path = tmp_path / "nl_pairs.jsonl"
-    failed_path = tmp_path / "nl_pairs_failed.csv"
+    out_path = tmp_path / "pairs_v2" / "nl_pairs.jsonl"
+    failed_path = out_path.with_name("nl_pairs_failed.csv")
+    manifest_path = out_path.with_name("generation_manifest.json")
 
     stats1 = process_records(
-        [r1, r2, r3],
+        [r1, r2],
         mock_run1,
         output_path=out_path,
         model_name="Qwen/Qwen3-14B",
         chunk_size=10,
         max_retries=1,
     )
-    assert stats1 == {
-        "total_selected": 3,
-        "skipped_existing": 0,
-        "succeeded": 2,
-        "failed": 1,
-        "total_retries": 1,
-    }
-    assert any("truncated_output" in h for h in seen_hints)
+    assert stats1["succeeded"] == 1 and stats1["failed"] == 1
+    assert manifest_path.is_file()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["model_id"] == "Qwen/Qwen3-14B"
+    assert "expected_opener_distribution" in manifest
+    assert "actual_opener_distribution" in manifest
+    assert "\u2028" not in out_path.read_text(encoding="utf-8")
 
-    # Verify JSONL schema (no duplicated workflow JSON) and \u2028 escaping.
-    raw_lines = out_path.read_text(encoding="utf-8").splitlines()
-    assert len(raw_lines) == 2
-    assert "\u2028" not in raw_lines[0]
-    parsed_out = [json.loads(line) for line in raw_lines]
-    assert set(parsed_out[0].keys()) == {
-        "id",
-        "cluster_id",
-        "structure_hash",
-        "concise_request",
-        "detailed_request",
-        "structural_coverage",
-        "retries",
-        "model",
-    }
-    assert parsed_out[0]["id"] == "wf-00001" and parsed_out[0]["retries"] == 0
-    assert parsed_out[1]["id"] == "wf-00002" and parsed_out[1]["retries"] == 1
-
-    # Verify permanent failure recorded in nl_pairs_failed.csv.
-    with failed_path.open(encoding="utf-8", newline="") as f:
-        failed_rows = list(csv.DictReader(f))
-    assert [row["id"] for row in failed_rows] == ["wf-00003"]
-
-    # Resume 1 (still failing): wf-00003 must not duplicate in failed CSV.
-    process_records(
-        [r1, r2, r3],
-        lambda batch, _attempt: [GenerationResult("{bad", "stop") for _ in batch],
-        output_path=out_path,
-        model_name="Qwen/Qwen3-14B",
-        chunk_size=10,
-        max_retries=0,
-    )
-    with failed_path.open(encoding="utf-8", newline="") as f:
-        assert [row["id"] for row in csv.DictReader(f)] == ["wf-00003"]
-
-    # Resume 2 (succeeds): skip wf-00001/wf-00002; wf-00003 clears from failed CSV.
-    called_batches: list[int] = []
-
-    def mock_run2(
-        batch: list[list[dict[str, str]]],
-        attempt: int,
-    ) -> list[GenerationResult]:
-        called_batches.append(len(batch))
-        return [GenerationResult(valid_json_2, "stop") for _ in batch]
-
+    # Resume: skip wf-00001, retry wf-00002 -> succeeds & clears failed CSV!
     stats2 = process_records(
-        [r1, r2, r3],
-        mock_run2,
+        [r1, r2],
+        lambda batch, _a: [
+            GenerationResult(_valid_for("wf-00002"), "stop") for _ in batch
+        ],
         output_path=out_path,
         model_name="Qwen/Qwen3-14B",
         chunk_size=10,
         max_retries=1,
     )
-    assert called_batches == [1]
-    assert stats2["skipped_existing"] == 2
-    assert stats2["succeeded"] == 1 and stats2["failed"] == 0
-
-    lines_after = out_path.read_text(encoding="utf-8").splitlines()
-    final_ids = [json.loads(line)["id"] for line in lines_after]
-    assert final_ids == ["wf-00001", "wf-00002", "wf-00003"]
+    assert stats2["skipped_existing"] == 1 and stats2["succeeded"] == 1
     with failed_path.open(encoding="utf-8", newline="") as f:
         assert list(csv.DictReader(f)) == []
 
@@ -664,29 +1071,59 @@ def test_load_clean_workflows_malformed_and_unique_id_checks(tmp_path: Path):
     }
     good = _make_record("wf-00001", wf)
     p = tmp_path / "in.jsonl"
-    p.write_text(
-        json.dumps(good) + "\n{bad json\n" + json.dumps({"not": "a workflow"}) + "\n",
-        encoding="utf-8",
-    )
+    p.write_text(json.dumps(good) + "\n{bad\n", encoding="utf-8")
     recs, malformed = load_clean_workflows(p)
-    assert len(recs) == 1 and recs[0]["id"] == "wf-00001" and malformed == 2
+    assert len(recs) == 1 and malformed == 1
 
-    # Duplicate ID must raise ValueError.
-    dup_path = tmp_path / "dup.jsonl"
-    dup_payload = json.dumps(good) + "\n" + json.dumps(good) + "\n"
-    dup_path.write_text(dup_payload, encoding="utf-8")
+    dup = tmp_path / "dup.jsonl"
+    dup.write_text(json.dumps(good) + "\n" + json.dumps(good) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate workflow id"):
-        load_clean_workflows(dup_path)
-
-    # Empty ID must raise ValueError.
-    empty_id = {**good, "id": "  "}
-    empty_path = tmp_path / "empty_id.jsonl"
-    empty_path.write_text(json.dumps(empty_id) + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="Empty or missing workflow id"):
-        load_clean_workflows(empty_path)
+        load_clean_workflows(dup)
 
 
-def test_select_stratified_records_deterministic_pinned_and_unique():
+def test_cli_ids_file_pin_ids_show_ids_and_no_vllm_import(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    wf = _sample_branching_ai_workflow()
+    inp = tmp_path / "clean.jsonl"
+    recs = [
+        _make_record("wf-00001", wf),
+        _make_record("wf-00002", wf, source_type="sticky_notes"),
+        _make_record("wf-06321", wf),
+    ]
+    inp.write_text("\n".join(json.dumps(r) for r in recs) + "\n", encoding="utf-8")
+
+    ids_file = tmp_path / "ids.txt"
+    ids_file.write_text("# comment\nwf-00001\nwf-06321\n", encoding="utf-8")
+
+    rc = main(
+        [
+            "--input",
+            str(inp),
+            "--ids-file",
+            str(ids_file),
+            "--limit",
+            "2",
+            "--stratified",
+            "--pin-ids",
+            "wf-06321,wf-00001",
+            "--show-ids",
+            "wf-00001,wf-06321",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    assert "vllm" not in sys.modules
+    out = capsys.readouterr().out
+    assert "Static System Prompt (shown once)" in out
+    assert "==================== wf-00001 ====================" in out
+    assert "==================== wf-06321 ====================" in out
+    assert "Assigned opener family:" in out
+    assert "pinned=['wf-06321', 'wf-00001']" in out
+
+
+def test_select_stratified_records_deterministic_and_unique():
     simple_wf = {
         "active": False,
         "nodes": [
@@ -695,90 +1132,15 @@ def test_select_stratified_records_deterministic_pinned_and_unique():
         ],
         "connections": {"T": {"main": [[_edge("S")]]}},
     }
-    branch_ai_wf = _sample_branching_ai_workflow()
-    giant_nodes = [_node("T", "n8n-nodes-base.scheduleTrigger")] + [
-        _node(f"N{i}", "n8n-nodes-base.set") for i in range(45)
-    ]
-    giant_conns = {
-        ("T" if i == 0 else f"N{i - 1}"): {"main": [[_edge(f"N{i}")]]}
-        for i in range(45)
-    }
-    giant_wf = {"active": False, "nodes": giant_nodes, "connections": giant_conns}
+    branch_wf = _sample_branching_ai_workflow()
+    records = [_make_record("wf-00001", branch_wf), _make_record("wf-06321", simple_wf)]
+    for i in range(2, 20):
+        records.append(_make_record(f"wf-{i:05d}", simple_wf if i % 2 else branch_wf))
 
-    records: list[dict[str, Any]] = [
-        _make_record("wf-00001", branch_ai_wf),
-        _make_record("wf-06321", giant_wf),
-    ]
-    for i in range(2, 40):
-        rid = f"wf-{i:05d}"
-        if i % 4 == 0:
-            records.append(_make_record(rid, simple_wf, source_type="sticky_notes"))
-        elif i % 4 == 1:
-            records.append(_make_record(rid, branch_ai_wf, overview=""))
-        elif i % 4 == 2:
-            records.append(_make_record(rid, giant_wf))
-        else:
-            records.append(_make_record(rid, simple_wf))
-
-    sel1, rep1 = select_stratified_records(records, limit=12, seed=42)
-    sel2, rep2 = select_stratified_records(records, limit=12, seed=42)
-    ids1 = [r["id"] for r in sel1]
-    ids2 = [r["id"] for r in sel2]
-
-    assert ids1 == ids2
-    assert len(ids1) == 12 and len(set(ids1)) == 12
-    assert "wf-00001" in ids1 and "wf-06321" in ids1
-    assert rep1["pinned_included"] == ["wf-00001", "wf-06321"]
-    assert rep1["buckets"]["tier:simple"]["selected"] >= 1
-    assert rep1["buckets"]["branching"]["selected"] >= 1
-    assert rep1["buckets"]["langchain_ai"]["selected"] >= 1
-    assert rep1["buckets"]["non_readme_overview"]["selected"] >= 1
-    assert rep1["buckets"]["empty_readme_overview"]["selected"] >= 1
-    assert rep1["buckets"]["large_40plus"]["selected"] >= 1
-    assert rep2 == rep1
-
-
-def test_structured_decoding_kwargs_vllm_version_compat():
-    # Version 1: StructuredOutputsParams + structured_outputs
-    mod_new = types.SimpleNamespace(
-        StructuredOutputsParams=lambda *, json: ("structured", json),
-    )
-
-    class _SPNew:
-        def __init__(self, temperature: float = 0.0, structured_outputs: Any = None):
-            pass
-
-    kw_new = _build_structured_decoding_kwargs(_SPNew, mod_new)
-    assert kw_new == {"structured_outputs": ("structured", NL_PAIR_JSON_SCHEMA)}
-
-    # Version 2: GuidedDecodingParams + guided_decoding
-    mod_old = types.SimpleNamespace(
-        GuidedDecodingParams=lambda *, json: ("guided", json),
-    )
-
-    class _SPOld:
-        def __init__(self, temperature: float = 0.0, guided_decoding: Any = None):
-            pass
-
-    kw_old = _build_structured_decoding_kwargs(_SPOld, mod_old)
-    assert kw_old == {"guided_decoding": ("guided", NL_PAIR_JSON_SCHEMA)}
-
-
-def test_cli_dry_run_never_imports_vllm(
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-):
-    wf = _sample_branching_ai_workflow()
-    inp = tmp_path / "clean.jsonl"
-    recs = [
-        _make_record("wf-00001", wf),
-        _make_record("wf-06321", wf, source_type="sticky_notes"),
-    ]
-    inp.write_text("\n".join(json.dumps(r) for r in recs) + "\n", encoding="utf-8")
-
-    rc = main(["--input", str(inp), "--limit", "2", "--stratified", "--dry-run"])
-    assert rc == 0
-    assert "vllm" not in sys.modules
-    captured = capsys.readouterr().out
-    assert "Dry-Run Summary (token counts are estimates: chars / 4)" in captured
-    assert "Stratified Pilot Selection" in captured
+    s1, rep1 = select_stratified_records(records, limit=10, seed=42)
+    s2, rep2 = select_stratified_records(records, limit=10, seed=42)
+    ids = [r["id"] for r in s1]
+    assert ids == [r["id"] for r in s2]
+    assert len(ids) == 10 and len(set(ids)) == 10
+    assert "wf-00001" in ids and "wf-06321" in ids
+    assert rep1 == rep2

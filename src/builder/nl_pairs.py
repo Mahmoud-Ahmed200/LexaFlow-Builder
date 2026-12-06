@@ -1,13 +1,16 @@
-"""Step 3: Graph-grounded dual-granularity NL-workflow pair construction."""
+"""Step 3 (v2): Graph-grounded dual-granularity NL-workflow pair construction."""
 
 from __future__ import annotations
 
 import argparse
 import csv
-import inspect
+import hashlib
+import importlib.metadata
 import json
+import math
 import random
 import re
+import subprocess
 import sys
 import time
 from collections import Counter, defaultdict, deque
@@ -26,6 +29,8 @@ from builder.analyze import graph_metrics
 MAX_DIGEST_CHARS = 1800
 MAX_OVERVIEW_CHARS = 800
 DEFAULT_MODEL = "Qwen/Qwen3-14B"
+DEFAULT_OUTPUT_PATH = Path("data/pairs_v2/nl_pairs.jsonl")
+PROTECTED_V1_DIR = Path("data/pairs")
 REDACTED_MARKER = "__REQUIRES_CONFIGURATION__"
 PINNED_PILOT_IDS: tuple[str, ...] = ("wf-00001", "wf-06321")
 
@@ -44,43 +49,60 @@ You translate an automation workflow's Graph Digest and optional Overview into t
 realistic natural-language user requests asking an AI workflow builder to create \
 that automation.
 
-Return strictly valid JSON matching this schema with no markdown fences, extra keys, \
-or commentary:
+Return strictly valid JSON matching this schema with no markdown formatting, extra \
+keys, or commentary:
 {"concise_request": "<string>", "detailed_request": "<string>"}
 
 Target lengths:
 - concise_request: 12-35 words in one natural sentence stating the trigger, primary \
 tools or services, and core goal.
-- detailed_request: 40-150 words giving a complete natural user request that covers \
-the trigger(s), tools/services, key transformations, conditions/branches, loops, AI \
-models/tools/memory, error handling if present, and final outcomes.
+- detailed_request: 40-150 words giving a complete natural user request covering \
+the trigger(s), exact schedule/timezone if shown, tools/services, key \
+transformations, conditions/branches, loops, AI gateways/models/tools/memory, \
+functional error handling if present, and final outcomes.
 
 Writing rules:
-1. Write as a real user requesting an automation (e.g., "Every Monday, pull...", \
-"When a new row is added...", "Set up an automation that...", "Build a flow to..."). \
-Vary openings naturally.
+1. Write as a real user requesting an automation and strictly follow the Opener \
+style instruction provided in the user message for detailed_request.
 2. Never use documentation voice ("This workflow...", "The workflow is designed \
-to...") and never include assistant chatter ("Sure!", "Here is...").
+to...", "The workflow automates...") and never include assistant chatter ("Sure!", \
+"Here is...").
 3. Treat the Graph Digest as ground truth. Use the Overview for domain context and \
 business intent, but whenever the Overview contradicts the Graph Digest or omits \
-triggers, services, branches, loops, AI attachments, or error handling, follow the \
-Graph Digest.
-4. Be conservative: do not invent hidden business rules. If a custom script or generic \
-HTTP call is opaque and not explained by the Overview, describe only what is \
-observable from the Graph Digest and Overview.
-5. Never leak internal platform names or technical artifacts: do not mention n8n, \
-raw node types (n8n-nodes-base.*, chainLlm, lmChat*, noOp, Set node, splitInBatches, \
-typeVersion), __REQUIRES_CONFIGURATION__, credential IDs, or raw JSON schema fields. \
-Do not mention inert placeholder or boilerplate nodes (such as noOp completion \
-markers or a disconnected Start node). Refer to integrations and AI providers by \
-their natural names (e.g., Google Sheets, Gmail, Slack, Gemini, OpenAI, Claude).\
+triggers, schedules, services, branches, loops, AI gateways/models, or error \
+handling, follow the Graph Digest.
+4. Preserve EVERY schedule time, weekday/day-of-week binding, exact cron \
+expression, and timezone shown in the Graph Digest. Never drop schedule times or \
+weekdays, and do not invent a timezone if none is shown.
+5. Name explicit AI gateways (such as OpenRouter, Ollama, Groq) and their \
+underlying model names whenever present in the Graph Digest.
+6. When a trigger is tagged [mcp-server], describe it as an MCP server exposing \
+tools for AI agents/clients. Never call an MCP server trigger a generic "webhook" \
+unless a real webhook node also exists in the workflow.
+7. Be conservative: do not invent hidden business rules, error handling, logging, \
+notifications, or storage not present in the Graph Digest. If a custom script or \
+HTTP request is opaque, describe only what is observable.
+8. Never mention disconnected, disabled, or placeholder nodes. Never echo raw UI \
+button labels ("click 'Test workflow'", "click 'Execute workflow'") or digest \
+section labels ("graph digest", "logical blocks", "terminal outputs", "topology \
+highlights", "AI attachments").
+9. Never leak internal platform names or technical node terminology in singular or \
+plural: do not mention n8n, raw node types (n8n-nodes-base.*, chainLlm, lmChat*, \
+noOp, splitInBatches, typeVersion), Set/Code/If/Switch/Merge/Trigger/Tool/\
+Configuration/Settings/Response/No-op node(s), __REQUIRES_CONFIGURATION__, \
+credential IDs, or raw JSON schema fields. Describe steps in plain English and refer \
+to services by their natural names.
+10. Never use markdown formatting (**, ##, ```) or generic filler closings \
+("handle any errors gracefully", "seamlessly", "without manual intervention", \
+"without manual effort").\
 """
 
 # ---------------------------------------------------------------------------
-# Node Classification, AI Ports, and Service Synonyms
+# Node Classification, AI Gateways/Ports, and Service Synonyms
 # ---------------------------------------------------------------------------
 
-INTERACTIVE_TRIGGERS = frozenset({"chatTrigger", "formTrigger", "mcpTrigger"})
+MCP_TRIGGER = "mcpTrigger"
+INTERACTIVE_TRIGGERS = frozenset({"chatTrigger", "formTrigger"})
 MANUAL_TRIGGERS = frozenset(
     {"manualTrigger", "start", "executeWorkflowTrigger", "evaluationTrigger"}
 )
@@ -100,6 +122,35 @@ AI_PORT_LABELS: dict[str, str] = {
     "ai_textSplitter": "splitter",
     "ai_retriever": "retriever",
     "ai_reranker": "reranker",
+}
+
+AI_GATEWAY_DISPLAY: dict[str, str] = {
+    "lmChatOpenRouter": "OpenRouter",
+    "lmChatOllama": "Ollama",
+    "lmOllama": "Ollama",
+    "embeddingsOllama": "Ollama Embeddings",
+    "lmChatGroq": "Groq",
+    "lmChatOpenAi": "OpenAI",
+    "lmOpenAi": "OpenAI",
+    "embeddingsOpenAi": "OpenAI Embeddings",
+    "lmChatGoogleGemini": "Google Gemini",
+    "embeddingsGoogleGemini": "Google Gemini Embeddings",
+    "lmChatAnthropic": "Anthropic",
+    "lmChatMistralCloud": "Mistral",
+    "embeddingsMistralCloud": "Mistral Embeddings",
+    "lmChatDeepSeek": "DeepSeek",
+    "lmChatXAiGrok": "xAI Grok",
+    "lmChatAwsBedrock": "AWS Bedrock",
+    "embeddingsAwsBedrock": "AWS Bedrock Embeddings",
+    "lmChatAzureOpenAi": "Azure OpenAI",
+    "embeddingsAzureOpenAi": "Azure OpenAI Embeddings",
+    "lmChatGoogleVertex": "Google Vertex AI",
+    "embeddingsGoogleVertex": "Google Vertex AI Embeddings",
+    "lmChatCohere": "Cohere",
+    "embeddingsCohere": "Cohere Embeddings",
+    "lmChatHuggingFaceInference": "Hugging Face",
+    "embeddingsHuggingFaceInference": "Hugging Face Embeddings",
+    "lmGigaChat": "GigaChat",
 }
 
 COLLAPSIBLE_MIDDLE_TYPES = frozenset(
@@ -140,6 +191,7 @@ GENERIC_STRUCTURAL_TYPES = frozenset(
         *INTERACTIVE_TRIGGERS,
         *MANUAL_TRIGGERS,
         *CORE_EVENT_TRIGGERS,
+        MCP_TRIGGER,
         ERROR_TRIGGER,
         "if",
         "switch",
@@ -334,7 +386,6 @@ SERVICE_SYNONYMS: dict[str, tuple[str, tuple[str, ...]]] = {
     "klicktipp": ("KlickTipp", ("klicktipp",)),
 }
 
-# Explicit short-name -> canonical service family overrides.
 _SHORT_TO_FAMILY: dict[str, str] = {
     "gmail": "gmail",
     "gmailtrigger": "gmail",
@@ -418,6 +469,155 @@ _SHORT_TO_FAMILY: dict[str, str] = {
     "zohocrm": "zoho",
 }
 
+# ---------------------------------------------------------------------------
+# Opener Families (Deterministic SHA-256 Assignment & Family-Level Validation)
+# ---------------------------------------------------------------------------
+
+TRIGGER_OPENER_FAMILIES: dict[str, tuple[str, ...]] = {
+    "schedule": (
+        "schedule_first",
+        "create",
+        "build",
+        "i_need",
+        "automatically",
+        "set_up",
+    ),
+    "webhook": (
+        "webhook_first",
+        "create",
+        "build",
+        "i_need",
+        "automatically",
+        "set_up",
+    ),
+    "chat": ("chat_first", "create", "build", "i_need", "set_up"),
+    "manual": ("manual_first", "create", "build", "i_need", "design", "set_up"),
+    "mcp": ("mcp_first", "build", "create", "expose", "i_need"),
+    "event": (
+        "event_first",
+        "create",
+        "build",
+        "i_need",
+        "automatically",
+        "set_up",
+    ),
+}
+
+OPENER_FAMILY_INSTRUCTIONS: dict[str, str] = {
+    "schedule_first": (
+        'Begin detailed_request directly with the schedule (e.g., "Every day at...", '
+        '"On weekdays at...", "Hourly from...", "Run every...").'
+    ),
+    "webhook_first": (
+        'Begin detailed_request with the incoming webhook/request event '
+        '(e.g., "When a webhook arrives...", "Whenever an HTTP request hits...").'
+    ),
+    "chat_first": (
+        'Begin detailed_request with the incoming chat message '
+        '(e.g., "When a user sends a chat message...", "Whenever someone asks...").'
+    ),
+    "manual_first": (
+        'Begin detailed_request with manual or on-demand execution '
+        '(e.g., "Manually trigger...", "Run on demand to...", '
+        '"When triggered manually...").'
+    ),
+    "mcp_first": (
+        'Begin detailed_request with MCP client invocation or server exposure '
+        '(e.g., "When an MCP client calls...", "Expose an MCP server that...").'
+    ),
+    "event_first": (
+        'Begin detailed_request with the triggering event '
+        '(e.g., "When a new...", "Whenever...", "Upon receiving...").'
+    ),
+    "create": (
+        'Begin detailed_request with "Create..." '
+        '(e.g., "Create an automation that...", "Create a workflow that...").'
+    ),
+    "build": (
+        'Begin detailed_request with "Build..." '
+        '(e.g., "Build a flow that...", "Build an automation to...").'
+    ),
+    "i_need": (
+        'Begin detailed_request in first person '
+        '(e.g., "I need an automation that...", "I want a workflow that...").'
+    ),
+    "automatically": (
+        'Begin detailed_request with "Automatically..." '
+        '(e.g., "Automatically fetch...", "Automate...").'
+    ),
+    "design": (
+        'Begin detailed_request with "Design..." '
+        '(e.g., "Design an automation that...", "Design a workflow to...").'
+    ),
+    "expose": (
+        'Begin detailed_request with "Expose..." or "Set up an MCP..." '
+        '(e.g., "Expose an MCP server...", "Set up an MCP server...").'
+    ),
+    "set_up": (
+        'Begin detailed_request with "Set up..." '
+        '(e.g., "Set up an automation that...", "Set up a workflow to...").'
+    ),
+}
+
+OPENER_FAMILY_PATTERNS: dict[str, re.Pattern[str]] = {
+    "schedule_first": re.compile(
+        r"^(?:every|each|on\s+(?:weekdays|weekends|monday|tuesday|wednesday|"
+        r"thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|"
+        r"the\s+\d|day\s+\d)|daily|weekly|monthly|hourly|at\s+\d|"
+        r"according\s+to\s+(?:the\s+)?cron|following\s+(?:the\s+)?cron|"
+        r"run\s+(?:this\s+)?(?:every|daily|weekly|monthly|hourly|"
+        r"on\s+(?:weekdays|weekends|monday|tuesday|wednesday|thursday|"
+        r"friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)|at\s+\d))\b",
+        re.I,
+    ),
+    "webhook_first": re.compile(
+        r"^(?:when|whenever|upon|as\s+soon\s+as|once)\b",
+        re.I,
+    ),
+    "chat_first": re.compile(
+        r"^(?:when|whenever|upon|as\s+soon\s+as|once)\b",
+        re.I,
+    ),
+    "manual_first": re.compile(
+        r"^(?:manually|on\s+demand|run\s+(?:this\s+)?(?:manually|on\s+demand|"
+        r"a\s+manual|an\s+on-demand)|trigger\s+(?:this\s+)?manually|"
+        r"start\s+(?:this\s+)?manually|execute\s+(?:this\s+)?manually|"
+        r"when\s+(?:triggered|started|run|executed)\s+manually|"
+        r"whenever\s+(?:triggered|started|run|executed)\s+manually)\b",
+        re.I,
+    ),
+    "mcp_first": re.compile(
+        r"^(?:when\s+(?:an?\s+)?mcp|whenever\s+(?:an?\s+)?mcp|"
+        r"upon\s+(?:an?\s+)?mcp|expose\s+(?:an?\s+)?mcp|"
+        r"provide\s+(?:an?\s+)?mcp|offer\s+(?:an?\s+)?mcp|"
+        r"serve\s+(?:an?\s+)?mcp|host\s+(?:an?\s+)?mcp|"
+        r"run\s+(?:an?\s+)?mcp|launch\s+(?:an?\s+)?mcp)\b",
+        re.I,
+    ),
+    "event_first": re.compile(
+        r"^(?:when|whenever|upon|as\s+soon\s+as|once|each\s+time|after)\b",
+        re.I,
+    ),
+    "create": re.compile(r"^create\b", re.I),
+    "build": re.compile(r"^build\b", re.I),
+    "i_need": re.compile(r"^i\s+(?:need|want|would\s+like|'d\s+like)\b", re.I),
+    "automatically": re.compile(r"^(?:automatically|automate)\b", re.I),
+    "design": re.compile(r"^design\b", re.I),
+    "expose": re.compile(r"^(?:expose|set\s+up|configure|provide)\b", re.I),
+    "set_up": re.compile(r"^(?:set\s+up|configure)\b", re.I),
+}
+
+_SCHEDULE_ONLY_OPENER_RE = re.compile(
+    r"^(?:every\s+(?:day|week|month|hour|minute|second|weekday|monday|tuesday|"
+    r"wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|\d)|"
+    r"daily|weekly|monthly|hourly)\b",
+    re.I,
+)
+
+# ---------------------------------------------------------------------------
+# Validation Regex Patterns
+# ---------------------------------------------------------------------------
+
 _BRANCHING_CUE_RE = re.compile(
     r"\b(?:if|when|whether|depending|based on|otherwise|else|route|routes|routing|"
     r"branch|branches|branching|classify|classifying|categorize|category|categories|"
@@ -428,8 +628,27 @@ _BRANCHING_CUE_RE = re.compile(
 )
 
 _DOC_VOICE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("documentation_voice('this workflow')", re.compile(r"\bthis workflow\b", re.I)),
-    ("documentation_voice('the workflow')", re.compile(r"\bthe workflow\b", re.I)),
+    (
+        "documentation_voice(leading 'this/the workflow')",
+        re.compile(r"^\s*(?:this|the)\s+workflow\b", re.I),
+    ),
+    (
+        "documentation_voice('this workflow ...')",
+        re.compile(
+            r"\bthis\s+workflow\s+(?:is\s+(?:designed|intended|built|structured|"
+            r"triggered|logically)|automates|enables|provides|allows|handles|"
+            r"uses|ensures|should\s+streamline|streamlines)\b",
+            re.I,
+        ),
+    ),
+    (
+        "documentation_voice('the workflow ...')",
+        re.compile(
+            r"\bthe\s+workflow\s+(?:is\s+(?:designed|intended|built|structured|"
+            r"logically\s+divided)|automates|enables|provides|allows)\b",
+            re.I,
+        ),
+    ),
 )
 
 _CHATTER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -441,6 +660,8 @@ _CHATTER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 _LEAKAGE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("markdown_fence", re.compile(r"```")),
+    ("markdown_bold", re.compile(r"\*\*")),
+    ("markdown_heading", re.compile(r"(?:^|\s)#{2,6}\s")),
     ("redaction_marker", re.compile(re.escape(REDACTED_MARKER))),
     ("n8n_node_prefix", re.compile(r"n8n-nodes-|@n8n/", re.I)),
     ("leaked_typeVersion", re.compile(r"\btypeVersion\b")),
@@ -450,7 +671,11 @@ _LEAKAGE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("leaked_splitInBatches", re.compile(r"\bsplitInBatches\b")),
     (
         "leaked_internal_node_phrase",
-        re.compile(r"\b(?:set|code|if|switch|merge|noop)\s+node\b", re.I),
+        re.compile(
+            r"\b(?:set|code|if|switch|merge|noop|no-op|trigger|tool|"
+            r"configuration|settings|response|http\s*request)\s+nodes?\b",
+            re.I,
+        ),
     ),
     (
         "leaked_internal_node_type",
@@ -458,11 +683,39 @@ _LEAKAGE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b(?:httpRequest|respondToWebhook|outputParserStructured|"
             r"memoryBufferWindow|scheduleTrigger|manualTrigger|errorTrigger|"
             r"googleSheetsTrigger|gmailTrigger|formTrigger|chatTrigger|"
-            r"executeWorkflowTrigger)\b"
+            r"mcpTrigger|executeWorkflowTrigger)\b"
+        ),
+    ),
+    (
+        "leaked_disconnected_or_disabled",
+        re.compile(
+            r"\b(?:disconnected|disabled)\s+"
+            r"(?:nodes?|branches?|steps?|triggers?|components?)\b|"
+            r"\b(?:include|includes|including|contains)\s+disconnected\b",
+            re.I,
+        ),
+    ),
+    (
+        "leaked_ui_button_click",
+        re.compile(
+            r"\b(?:click|clicking)\s+['\"\u2018\u2019]?"
+            r"(?:test|execute)\s+workflow['\"\u2018\u2019]?",
+            re.I,
+        ),
+    ),
+    (
+        "leaked_digest_meta_term",
+        re.compile(
+            r"\b(?:graph\s+digest|logical\s+blocks|terminal\s+outputs|"
+            r"topology\s+highlights|ai\s+attachments)\b",
+            re.I,
         ),
     ),
 )
 
+_MANUAL_UI_NAME_RE = re.compile(
+    r"(?i)^when\s+clicking\b.*workflow|['\"\u2018\u2019](?:test|execute)\s+workflow",
+)
 _UUID_OR_OPAQUE_RE = re.compile(
     r"^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|"
     r"[A-Za-z0-9_-]{24,})$",
@@ -470,11 +723,32 @@ _UUID_OR_OPAQUE_RE = re.compile(
 )
 _BASE64_HINT_RE = re.compile(r"data:[^;]+;base64,|[A-Za-z0-9+/]{48,}={0,2}")
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.I | re.S)
+
 _DAY_NAMES = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+_DAY_ORDER_MON_FIRST = (1, 2, 3, 4, 5, 6, 0)
+_DAY_NAME_TO_IDX: dict[str, int] = {
+    "sun": 0,
+    "sunday": 0,
+    "mon": 1,
+    "monday": 1,
+    "tue": 2,
+    "tues": 2,
+    "tuesday": 2,
+    "wed": 3,
+    "wednesday": 3,
+    "thu": 4,
+    "thur": 4,
+    "thurs": 4,
+    "thursday": 4,
+    "fri": 5,
+    "friday": 5,
+    "sat": 6,
+    "saturday": 6,
+}
 
 
 # ---------------------------------------------------------------------------
-# Component A: Graph-First Deterministic Digest
+# Component A: Filtered Graph, Complete Schedule Extraction & Digest
 # ---------------------------------------------------------------------------
 
 
@@ -487,10 +761,12 @@ def _clean_node_type(node_type: str) -> str:
 
 
 def _trigger_role(node_type: str) -> str | None:
-    """Classify trigger nodes into error, interactive, manual, or event roles."""
+    """Classify trigger nodes into error, mcp, interactive, manual, or event."""
     short = _clean_node_type(node_type)
     if short == ERROR_TRIGGER:
         return "error"
+    if short == MCP_TRIGGER:
+        return "mcp"
     if short in INTERACTIVE_TRIGGERS:
         return "interactive"
     if short in MANUAL_TRIGGERS:
@@ -506,8 +782,7 @@ def _truncate_text(text: str, max_len: int) -> str:
         return text
     if max_len <= 3:
         return text[:max_len]
-    cut = text[: max_len - 3].rstrip()
-    return cut + "..."
+    return text[: max_len - 3].rstrip() + "..."
 
 
 def _safe_scalar(val: Any, max_len: int = 36) -> str | None:
@@ -532,6 +807,308 @@ def _safe_scalar(val: Any, max_len: int = 36) -> str | None:
     return cleaned
 
 
+def _to_int(val: Any) -> int | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float) and val.is_integer():
+        return int(val)
+    if isinstance(val, str):
+        s = val.strip()
+        if s.isdigit():
+            return int(s)
+    return None
+
+
+def _parse_weekdays(raw: Any) -> tuple[int, ...]:
+    """Parse scalar or list weekday values (ints or names) into canonical tuple."""
+    if raw is None or raw == "":
+        return ()
+    items = raw if isinstance(raw, list) else [raw]
+    days: set[int] = set()
+    for item in items:
+        iv = _to_int(item)
+        if iv is not None and 0 <= iv <= 7:
+            days.add(iv % 7)
+        elif isinstance(item, str):
+            key = item.strip().lower()
+            if key in _DAY_NAME_TO_IDX:
+                days.add(_DAY_NAME_TO_IDX[key])
+    if not days:
+        return ()
+    return tuple(d for d in _DAY_ORDER_MON_FIRST if d in days)
+
+
+def _format_weekdays(days: tuple[int, ...]) -> str:
+    """Format canonical weekday tuple without truncating; collapse runs >= 3."""
+    if not days:
+        return ""
+    if len(days) == 7:
+        return "daily"
+    pos_map = {d: i for i, d in enumerate(_DAY_ORDER_MON_FIRST)}
+    ordered = sorted(set(days), key=lambda d: pos_map[d])
+    runs: list[list[int]] = []
+    for d in ordered:
+        if runs and pos_map[d] == pos_map[runs[-1][-1]] + 1:
+            runs[-1].append(d)
+        else:
+            runs.append([d])
+    parts: list[str] = []
+    for run in runs:
+        if len(run) >= 3:
+            parts.append(f"{_DAY_NAMES[run[0]]}-{_DAY_NAMES[run[-1]]}")
+        else:
+            parts.extend(_DAY_NAMES[d] for d in run)
+    return ", ".join(parts)
+
+
+def _format_clock_times(times: list[tuple[int, int]]) -> str:
+    """Format sorted unique (hour, minute) tuples; compress >=4 exact hourly runs."""
+    unique = sorted(set(times))
+    if not unique:
+        return ""
+    # Detect consecutive exact-hour runs of length >= 4 (e.g., 13:00..23:00).
+    if (
+        len(unique) >= 4
+        and all(m == 0 for _, m in unique)
+        and all(
+            unique[i][0] == unique[i - 1][0] + 1 for i in range(1, len(unique))
+        )
+    ):
+        return f"hourly {unique[0][0]:02d}:00-{unique[-1][0]:02d}:00 (inclusive)"
+    return "at " + ", ".join(f"{h:02d}:{m:02d}" for h, m in unique)
+
+
+def _extract_schedule_entries_for_node(
+    node: dict[str, Any],
+) -> tuple[str | None, dict[str, Any]]:
+    """Parse ALL intervals in scheduleTrigger or cron node into lossless text + meta.
+
+    Preserves every interval, exact cron expressions verbatim, day-to-time bindings
+    without cross-producting distinct day sets, and all weekdays without truncation.
+    """
+    short = _clean_node_type(node["type"])
+    params = node.get("parameters") or {}
+    if not isinstance(params, dict):
+        return None, {}
+
+    raw_items: list[dict[str, Any]] = []
+    is_legacy_cron = short == "cron"
+    if short == "scheduleTrigger":
+        rule = params.get("rule")
+        if isinstance(rule, dict) and isinstance(rule.get("interval"), list):
+            raw_items = [x for x in rule["interval"] if isinstance(x, dict)]
+    elif is_legacy_cron:
+        tt = params.get("triggerTimes")
+        if isinstance(tt, dict) and isinstance(tt.get("item"), list):
+            raw_items = [x for x in tt["item"] if isinstance(x, dict)]
+    else:
+        poll = params.get("pollTimes")
+        if isinstance(poll, dict) and isinstance(poll.get("item"), list):
+            items = [x for x in poll["item"] if isinstance(x, dict)]
+            if items:
+                mode = _safe_scalar(items[0].get("mode"), max_len=24)
+                return mode, {"poll_mode": mode} if mode else {}
+        return None, {}
+
+    if not raw_items:
+        return None, {}
+
+    # Filter out zero-value placeholder rows when non-zero intervals exist.
+    non_zero = [
+        iv
+        for iv in raw_items
+        if not (
+            iv.get("type") == "number"
+            and _to_int(iv.get("value")) == 0
+            and "triggerAtHour" not in iv
+            and "triggerAtMinute" not in iv
+        )
+    ]
+    items = non_zero or raw_items
+
+    # Group time-bound schedules by exact day/cadence key to avoid cross-products.
+    grouped_times: dict[tuple[Any, ...], list[tuple[int, int]]] = defaultdict(list)
+    grouped_order: list[tuple[Any, ...]] = []
+    standalone_parts: list[str] = []
+    cron_expressions: list[str] = []
+    all_times: list[str] = []
+    all_weekdays: set[int] = set()
+
+    def _add_group_time(
+        gkey: tuple[Any, ...],
+        hour: int | None,
+        minute: int | None,
+    ) -> None:
+        if gkey not in grouped_order:
+            grouped_order.append(gkey)
+        if hour is not None:
+            m = minute if minute is not None else 0
+            grouped_times[gkey].append((hour, m))
+            all_times.append(f"{hour:02d}:{m:02d}")
+        elif minute is not None:
+            grouped_times[gkey].append((0, minute))
+            all_times.append(f"00:{minute:02d}")
+
+    def _add_standalone(text: str) -> None:
+        if text and text not in standalone_parts:
+            standalone_parts.append(text)
+
+    for item in items:
+        mode = str(item.get("mode") or "").strip()
+        field = str(item.get("field") or "").strip()
+
+        # 1. Exact cron expression (preserve verbatim).
+        if (
+            field == "cronExpression"
+            or mode == "custom"
+            or "cronExpression" in item
+            or "expression" in item
+        ):
+            expr_raw = (
+                item.get("expression")
+                or item.get("cronExpression")
+                or item.get("value")
+            )
+            if isinstance(expr_raw, str):
+                expr = re.sub(r"\s+", " ", expr_raw).strip()
+                if expr and REDACTED_MARKER not in expr:
+                    cron_expressions.append(expr)
+                    _add_standalone(f"cron '{expr}'")
+                    continue
+
+        # 2. Legacy cron modes (or scheduleTrigger using mode).
+        if is_legacy_cron or (mode and not field):
+            hour = _to_int(item.get("hour"))
+            minute = _to_int(item.get("minute"))
+            if mode == "everyMinute":
+                val = _to_int(item.get("value"))
+                _add_standalone(
+                    f"every {val} minutes" if val and val > 1 else "every minute"
+                )
+            elif mode == "everyHour":
+                _add_standalone(
+                    f"hourly at :{minute:02d}" if minute is not None else "hourly"
+                )
+            elif mode == "everyX":
+                val = _to_int(item.get("value")) or 1
+                unit = _safe_scalar(item.get("unit"), max_len=16) or "minutes"
+                _add_standalone(f"every {val} {unit}")
+            elif mode == "everyWeek":
+                days = _parse_weekdays(item.get("weekday"))
+                all_weekdays.update(days)
+                _add_group_time(("weekly", 1, days), hour, minute)
+            elif mode == "everyMonth":
+                dom = _to_int(item.get("dayOfMonth"))
+                _add_group_time(("monthly", 1, dom), hour, minute)
+            else:
+                _add_group_time(("daily", 1), hour, minute)
+            continue
+
+        # 3. Standard scheduleTrigger interval fields.
+        hour = _to_int(item.get("triggerAtHour"))
+        minute = _to_int(item.get("triggerAtMinute"))
+        days = _parse_weekdays(item.get("triggerAtDay"))
+        all_weekdays.update(days)
+        dom = _to_int(item.get("triggerAtDayOfMonth"))
+
+        if field == "seconds":
+            qty = _to_int(item.get("secondsInterval") or item.get("value")) or 1
+            _add_standalone("every second" if qty == 1 else f"every {qty} seconds")
+        elif field == "minutes":
+            qty = _to_int(item.get("minutesInterval") or item.get("value")) or 1
+            _add_standalone("every minute" if qty == 1 else f"every {qty} minutes")
+        elif field == "hours":
+            qty = _to_int(item.get("hoursInterval") or item.get("value")) or 1
+            base = "hourly" if qty == 1 else f"every {qty} hours"
+            if minute is not None:
+                _add_standalone(f"{base} at :{minute:02d}")
+            else:
+                _add_standalone(base)
+        elif field == "weeks":
+            qty = _to_int(item.get("weeksInterval") or item.get("value")) or 1
+            _add_group_time(("weekly", qty, days), hour, minute)
+        elif field in {"months", "monthDays"}:
+            qty = _to_int(item.get("monthsInterval") or item.get("value")) or 1
+            _add_group_time(("monthly", qty, dom), hour, minute)
+        elif field == "days" or field == "":
+            qty = _to_int(item.get("daysInterval") or item.get("value")) or 1
+            if days:
+                _add_group_time(("weekly", 1, days), hour, minute)
+            else:
+                _add_group_time(("daily", qty), hour, minute)
+        else:
+            qty = _to_int(item.get(f"{field}Interval") or item.get("value"))
+            _add_standalone(f"every {qty} {field}" if qty else f"every {field}")
+
+    rendered_groups: list[str] = list(standalone_parts)
+    for gkey in grouped_order:
+        kind = gkey[0]
+        qty = gkey[1]
+        times = grouped_times.get(gkey, [])
+        time_str = _format_clock_times(times)
+        if kind == "daily":
+            prefix = "daily" if qty == 1 else f"every {qty} days"
+        elif kind == "weekly":
+            days_tuple = gkey[2]
+            day_str = _format_weekdays(days_tuple)
+            if qty == 1:
+                prefix = day_str or "weekly"
+            else:
+                prefix = (
+                    f"every {qty} weeks on {day_str}"
+                    if day_str
+                    else f"every {qty} weeks"
+                )
+        elif kind == "monthly":
+            dom_val = gkey[2]
+            base = "monthly" if qty == 1 else f"every {qty} months"
+            prefix = f"{base} day {dom_val}" if dom_val is not None else base
+        else:
+            prefix = str(kind)
+        rendered_groups.append(f"{prefix} {time_str}".strip())
+
+    schedule_text = "; ".join(rendered_groups) if rendered_groups else None
+    meta = {
+        "node": node["name"],
+        "text": schedule_text,
+        "times": sorted(set(all_times)),
+        "weekdays": tuple(d for d in _DAY_ORDER_MON_FIRST if d in all_weekdays),
+        "cron_expressions": cron_expressions,
+        "interval_count": len(items),
+    }
+    return schedule_text, meta
+
+
+def extract_workflow_timezone(workflow: dict[str, Any]) -> str | None:
+    """Return workflow.settings.timezone when present and non-empty."""
+    settings = workflow.get("settings")
+    if not isinstance(settings, dict):
+        return None
+    tz = settings.get("timezone")
+    if not isinstance(tz, str):
+        return None
+    cleaned = tz.strip()
+    if not cleaned or REDACTED_MARKER in cleaned or len(cleaned) > 64:
+        return None
+    return cleaned
+
+
+def extract_workflow_schedules(workflow: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return structured schedules for all active schedule/cron triggers."""
+    g = _analyze_graph(workflow)
+    schedules: list[dict[str, Any]] = []
+    for name in g.primary_triggers + g.other_roots:
+        node = g.nodes_by_name[name]
+        short = _clean_node_type(node["type"])
+        if short in {"scheduleTrigger", "cron"}:
+            _, meta = _extract_schedule_entries_for_node(node)
+            if meta:
+                schedules.append(meta)
+    return schedules
+
+
 def _extract_model_name(params: dict[str, Any]) -> str | None:
     for key in ("model", "modelName", "modelId"):
         raw = params.get(key)
@@ -544,46 +1121,8 @@ def _extract_model_name(params: dict[str, Any]) -> str | None:
             continue
         if text.startswith("models/"):
             text = text[len("models/") :]
-        if 1 <= len(text) <= 44 and "\n" not in text:
+        if 1 <= len(text) <= 56 and "\n" not in text:
             return text
-    return None
-
-
-def _extract_schedule_hint(params: dict[str, Any]) -> str | None:
-    rule = params.get("rule")
-    if isinstance(rule, dict):
-        intervals = rule.get("interval")
-        if isinstance(intervals, list) and intervals and isinstance(intervals[0], dict):
-            item = intervals[0]
-            field = str(item.get("field") or "").strip()
-            if field == "cronExpression":
-                expr = _safe_scalar(item.get("expression"), max_len=28)
-                return f"cron={expr}" if expr else "cron"
-            parts: list[str] = []
-            if field:
-                qty = item.get(f"{field}Interval")
-                parts.append(f"every {qty} {field}" if qty else f"every {field}")
-            days = item.get("triggerAtDay")
-            if isinstance(days, list) and days:
-                day_labels = [
-                    _DAY_NAMES[d] for d in days if isinstance(d, int) and 0 <= d < 7
-                ]
-                if day_labels:
-                    parts.append("/".join(day_labels[:3]))
-            hour = item.get("triggerAtHour")
-            minute = item.get("triggerAtMinute")
-            if isinstance(hour, int):
-                mins = minute if isinstance(minute, int) else 0
-                parts.append(f"{hour:02d}:{mins:02d}")
-            if parts:
-                return " ".join(parts)
-    poll = params.get("pollTimes")
-    if isinstance(poll, dict):
-        items = poll.get("item")
-        if isinstance(items, list) and items and isinstance(items[0], dict):
-            mode = _safe_scalar(items[0].get("mode"), max_len=24)
-            if mode:
-                return mode
     return None
 
 
@@ -593,7 +1132,6 @@ def _clean_expr_lhs(val: Any) -> str:
     text = re.sub(r"\s+", " ", val).strip()
     if REDACTED_MARKER in text:
         return "value"
-    # Extract readable trailing field name from expressions like ={{ $json.foo.bar }}
     match = re.search(
         r"\$json(?:\[['\"]([^'\"]+)['\"]\]|\.([A-Za-z0-9_.-]+))",
         text,
@@ -713,7 +1251,6 @@ def _extract_http_host(url: Any) -> str | None:
     cleaned = url.strip().lstrip("=").strip()
     if not cleaned.startswith(("http://", "https://")) or REDACTED_MARKER in cleaned:
         return None
-    # Strip any trailing dynamic query/path before parsing hostname.
     prefix = cleaned.split("{{", 1)[0]
     try:
         host = urlparse(prefix).hostname or ""
@@ -774,7 +1311,6 @@ def _extract_node_op_and_hints(node: dict[str, Any]) -> tuple[str | None, list[s
             if ev:
                 op = ev
 
-    # Semantic hints
     model = _extract_model_name(params)
     if model:
         hints.append(model)
@@ -785,16 +1321,20 @@ def _extract_node_op_and_hints(node: dict[str, Any]) -> tuple[str | None, list[s
         cond = _extract_condition_summary(params.get("conditions"))
         if cond:
             hints.append(cond)
-    elif short in {"scheduleTrigger", "cron"} or short.lower().endswith("trigger"):
+    elif short in {"scheduleTrigger", "cron"}:
+        sched_text, _ = _extract_schedule_entries_for_node(node)
+        if sched_text:
+            hints.append(_truncate_text(sched_text, 140))
+    elif short.lower().endswith("trigger"):
         if short == "gmailTrigger":
             filters = params.get("filters")
             if isinstance(filters, dict):
                 rs = _safe_scalar(filters.get("readStatus"), max_len=16)
                 if rs:
                     hints.append(rs)
-        sched = _extract_schedule_hint(params)
-        if sched:
-            hints.append(sched)
+        sched_text, _ = _extract_schedule_entries_for_node(node)
+        if sched_text:
+            hints.append(sched_text)
     elif short == "merge":
         mode = _safe_scalar(params.get("mode"), max_len=20)
         if mode:
@@ -825,28 +1365,61 @@ def _extract_node_op_and_hints(node: dict[str, Any]) -> tuple[str | None, list[s
     return op, hints[:2]
 
 
-def _format_node_spec(node: dict[str, Any], *, include_name: bool = True) -> str:
+def _build_display_name_map(nodes: list[dict[str, Any]]) -> dict[str, str]:
+    """Normalize raw manual-trigger UI labels to 'Manual trigger' cleanly."""
+    display_map: dict[str, str] = {}
+    manual_count = 0
+    for node in nodes:
+        raw_name = node["name"]
+        short = _clean_node_type(node["type"])
+        if short == "manualTrigger" and _MANUAL_UI_NAME_RE.search(raw_name):
+            manual_count += 1
+            display_map[raw_name] = (
+                "Manual trigger"
+                if manual_count == 1
+                else f"Manual trigger {manual_count}"
+            )
+        else:
+            display_map[raw_name] = _truncate_text(raw_name, 56)
+    return display_map
+
+
+def _format_node_spec(
+    node: dict[str, Any],
+    display_names: dict[str, str] | None = None,
+    *,
+    include_name: bool = True,
+) -> str:
     short = _clean_node_type(node["type"])
     op, hints = _extract_node_op_and_hints(node)
-    type_part = f"{short} [{op}]" if op else short
+    gateway = AI_GATEWAY_DISPLAY.get(short)
+    if gateway:
+        type_part = f"{gateway} [{op}]" if op else gateway
+    else:
+        type_part = f"{short} [{op}]" if op else short
     inner = ", ".join([type_part, *hints])
-    disabled = " (disabled)" if node.get("disabled") is True else ""
     if not include_name:
-        return f"({inner}){disabled}"
-    name = _truncate_text(node["name"], 56)
-    return f"{name} ({inner}){disabled}"
+        return f"({inner})"
+    name = (
+        display_names[node["name"]]
+        if display_names and node["name"] in display_names
+        else _truncate_text(node["name"], 56)
+    )
+    return f"{name} ({inner})"
 
 
 @dataclass
 class _GraphStructure:
     nodes_by_name: dict[str, dict[str, Any]]
+    display_names: dict[str, str]
     topo_order: list[str]
+    exec_nodes: set[str]
+    attached_ai_nodes: set[str]
+    ai_only_nodes: set[str]
     main_out: dict[str, list[tuple[int, list[str]]]]
     main_in: dict[str, list[tuple[str, int]]]
     error_out: dict[str, list[str]]
     ai_attachments: dict[str, list[tuple[str, str]]]
-    ai_only_nodes: set[str]
-    disconnected_nodes: set[str]
     primary_triggers: list[str]
     error_triggers: list[str]
     other_roots: list[str]
@@ -854,23 +1427,68 @@ class _GraphStructure:
     split_loop_slots: dict[str, int]
     merge_nodes: set[str]
     branch_nodes: set[str]
+    timezone: str | None
+    had_pruned_noop: bool
+    had_pruned_dead_error: bool
+
+
+def _resolve_non_noop_targets(
+    initial_targets: list[str],
+    raw_main_out: dict[str, list[tuple[int, list[str]]]],
+    raw_error_out: dict[str, list[str]],
+    noop_names: set[str],
+) -> list[str]:
+    """Bypass pure noOp stubs (`A -> noOp -> B` => `A -> B`; drop terminal noOps)."""
+    resolved: list[str] = []
+    seen_real: set[str] = set()
+    visited_noops: set[str] = set()
+    queue: deque[str] = deque(initial_targets)
+
+    while queue:
+        cur = queue.popleft()
+        if cur in noop_names:
+            if cur in visited_noops:
+                continue
+            visited_noops.add(cur)
+            for _, nxt_list in raw_main_out.get(cur, []):
+                queue.extend(nxt_list)
+            queue.extend(raw_error_out.get(cur, []))
+        elif cur not in seen_real:
+            seen_real.add(cur)
+            resolved.append(cur)
+    return resolved
 
 
 def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
-    nodes = workflow.get("nodes", [])
-    nodes_by_name = {n["name"]: n for n in nodes}
-    topo_order = [n["name"] for n in nodes]
+    """Build the unified filtered executable graph (ignoring workflow.active).
+
+    - Excludes disabled nodes (`node.get("disabled") is True`).
+    - Prunes pure `n8n-nodes-base.noOp` stubs (bypassing bridges, dropping leaves).
+    - Keeps only nodes reachable from active triggers + attached AI sub-nodes.
+    - Prunes dead `errorTrigger -> noOp` flows with zero functional actions.
+    - Falls back cleanly for zero-trigger workflows so the digest is never empty.
+    """
+    all_raw_nodes = workflow.get("nodes") or []
+    enabled_nodes = [n for n in all_raw_nodes if n.get("disabled") is not True]
+    enabled_by_name = {n["name"]: n for n in enabled_nodes}
+    enabled_order = [n["name"] for n in enabled_nodes]
     conns = workflow.get("connections") or {}
 
-    main_out: dict[str, list[tuple[int, list[str]]]] = defaultdict(list)
-    main_in: dict[str, list[tuple[str, int]]] = defaultdict(list)
-    error_out: dict[str, list[str]] = defaultdict(list)
-    ai_attachments: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    noop_names = {
+        n["name"] for n in enabled_nodes if _clean_node_type(n["type"]) == "noOp"
+    }
+    had_pruned_noop = bool(noop_names)
+
+    # 1. Parse raw edges strictly among enabled nodes.
+    raw_main_out: dict[str, list[tuple[int, list[str]]]] = defaultdict(list)
+    raw_error_out: dict[str, list[str]] = defaultdict(list)
+    raw_ai_attachments: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    raw_ai_doc_fwd: dict[str, list[str]] = defaultdict(list)
     ai_outgoing: set[str] = set()
     main_or_error_touch: set[str] = set()
 
     for src, ports in conns.items():
-        if src not in nodes_by_name or not isinstance(ports, dict):
+        if src not in enabled_by_name or not isinstance(ports, dict):
             continue
         for port, outputs in ports.items():
             if not isinstance(outputs, list):
@@ -882,99 +1500,230 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
                     if isinstance(bucket, list):
                         for edge in bucket:
                             dst = edge.get("node")
-                            if dst in nodes_by_name and dst not in targets:
+                            if dst in enabled_by_name and dst not in targets:
                                 targets.append(dst)
-                                main_in[dst].append((src, slot_idx))
                                 main_or_error_touch.add(src)
                                 main_or_error_touch.add(dst)
                     slot_list.append((slot_idx, targets))
                 if any(t for _, t in slot_list):
-                    main_out[src] = slot_list
+                    raw_main_out[src] = slot_list
             elif port == "error":
                 targets = []
                 for bucket in outputs:
                     if isinstance(bucket, list):
                         for edge in bucket:
                             dst = edge.get("node")
-                            if dst in nodes_by_name and dst not in targets:
+                            if dst in enabled_by_name and dst not in targets:
                                 targets.append(dst)
                                 main_or_error_touch.add(src)
                                 main_or_error_touch.add(dst)
                 if targets:
-                    error_out[src] = targets
+                    raw_error_out[src] = targets
             elif port.startswith("ai_"):
                 role = AI_PORT_LABELS.get(port, port[3:])
                 for bucket in outputs:
                     if isinstance(bucket, list):
                         for edge in bucket:
                             dst = edge.get("node")
-                            if dst in nodes_by_name:
+                            if dst in enabled_by_name:
                                 pair = (role, src)
-                                if pair not in ai_attachments[dst]:
-                                    ai_attachments[dst].append(pair)
+                                if pair not in raw_ai_attachments[dst]:
+                                    raw_ai_attachments[dst].append(pair)
                                 ai_outgoing.add(src)
+                                if (
+                                    port == "ai_document"
+                                    and dst not in raw_ai_doc_fwd[src]
+                                ):
+                                    raw_ai_doc_fwd[src].append(dst)
 
-    # AI-only nodes attach only via ai_* ports and are never on main/error execution.
-    ai_only_nodes = {n for n in ai_outgoing if n not in main_or_error_touch}
-    connected_any = main_or_error_touch | ai_outgoing | set(ai_attachments.keys())
+    raw_ai_only = {n for n in ai_outgoing if n not in main_or_error_touch}
 
-    disconnected_nodes: set[str] = set()
-    if len(topo_order) > 1:
-        for name in topo_order:
-            if name not in connected_any:
-                disconnected_nodes.add(name)
-
-    primary_triggers: list[str] = []
-    error_triggers: list[str] = []
-    for name in topo_order:
-        if name in ai_only_nodes or name in disconnected_nodes:
+    # 2. Prune noOp stubs from execution edges (preserving branch slot indices).
+    pruned_main_out: dict[str, list[tuple[int, list[str]]]] = {}
+    pruned_error_out: dict[str, list[str]] = {}
+    for src in enabled_order:
+        if src in noop_names:
             continue
-        role = _trigger_role(nodes_by_name[name]["type"])
-        if role == "error":
-            error_triggers.append(name)
-        elif role is not None:
-            primary_triggers.append(name)
+        if src in raw_main_out:
+            new_slots: list[tuple[int, list[str]]] = []
+            for slot_idx, raw_tgts in raw_main_out[src]:
+                clean_tgts = _resolve_non_noop_targets(
+                    raw_tgts, raw_main_out, raw_error_out, noop_names
+                )
+                # Drop accidental self-loop created solely via noOp cycle.
+                clean_tgts = [t for t in clean_tgts if t != src or t in raw_tgts]
+                new_slots.append((slot_idx, clean_tgts))
+            while new_slots and not new_slots[-1][1]:
+                new_slots.pop()
+            if new_slots:
+                pruned_main_out[src] = new_slots
+        if src in raw_error_out:
+            clean_err = _resolve_non_noop_targets(
+                raw_error_out[src], raw_main_out, raw_error_out, noop_names
+            )
+            if clean_err:
+                pruned_error_out[src] = clean_err
 
-    # Compute reachability from triggers to find non-trigger roots / cycle entries.
-    def _reachable(starts: list[str]) -> set[str]:
+    # 3. Identify active primary triggers & functional error triggers.
+    primary_candidates: list[str] = []
+    error_candidates: list[str] = []
+    for name in enabled_order:
+        if name in noop_names or name in raw_ai_only:
+            continue
+        role = _trigger_role(enabled_by_name[name]["type"])
+        if role == "error":
+            error_candidates.append(name)
+        elif role is not None:
+            primary_candidates.append(name)
+
+    def _is_connected_trigger(name: str) -> bool:
+        return (
+            name in pruned_main_out
+            or name in pruned_error_out
+            or name in raw_ai_attachments
+        )
+
+    connected_primary = [n for n in primary_candidates if _is_connected_trigger(n)]
+    # Functional error triggers must reach at least 1 non-noOp downstream node.
+    functional_error = [
+        n
+        for n in error_candidates
+        if n in pruned_main_out or n in pruned_error_out
+    ]
+    had_pruned_dead_error = len(error_candidates) > len(functional_error)
+
+    if connected_primary:
+        primary_triggers = connected_primary
+    elif primary_candidates and not functional_error:
+        # Preserve trigger if a workflow has only trigger(s) + noOp / no edges.
+        primary_triggers = [primary_candidates[0]]
+    else:
+        primary_triggers = []
+
+    error_triggers = functional_error
+
+    # 4. Compute reachable executable nodes from active triggers (or fallback).
+    def _exec_reachable(starts: list[str]) -> set[str]:
         seen: set[str] = set()
         queue = deque(starts)
         while queue:
             cur = queue.popleft()
-            if cur in seen:
+            if cur in seen or cur in noop_names:
                 continue
             seen.add(cur)
-            for _, targets in main_out.get(cur, []):
-                for dst in targets:
+            for _, tgts in pruned_main_out.get(cur, []):
+                for dst in tgts:
                     if dst not in seen:
                         queue.append(dst)
-            for dst in error_out.get(cur, []):
+            for dst in pruned_error_out.get(cur, []):
                 if dst not in seen:
+                    queue.append(dst)
+            for dst in raw_ai_doc_fwd.get(cur, []):
+                if dst in main_or_error_touch and dst not in seen:
                     queue.append(dst)
         return seen
 
-    covered = _reachable(primary_triggers + error_triggers)
     other_roots: list[str] = []
-    active_non_ai = [
-        n for n in topo_order if n not in ai_only_nodes and n not in disconnected_nodes
-    ]
-    for name in active_non_ai:
-        if name not in covered and not main_in.get(name):
-            other_roots.append(name)
-            covered |= _reachable([name])
-    for name in active_non_ai:
-        if name not in covered:
-            other_roots.append(name)
-            covered |= _reachable([name])
+    if primary_triggers or error_triggers:
+        exec_nodes = _exec_reachable(primary_triggers + error_triggers)
+    else:
+        # Zero-trigger fallback (44 corpus workflows with no recognized trigger).
+        connected_non_noop = [
+            n
+            for n in enabled_order
+            if n not in noop_names
+            and n not in raw_ai_only
+            and (
+                n in main_or_error_touch
+                or n in raw_ai_attachments
+            )
+        ]
+        if connected_non_noop:
+            exec_nodes = set(connected_non_noop)
+        else:
+            non_noop = [n for n in enabled_order if n not in noop_names]
+            exec_nodes = set(non_noop or enabled_order)
 
-    # Identify cycle back-edges via deterministic DFS from roots.
+        # Compute in-degree within fallback exec_nodes to pick clean roots.
+        fb_in: Counter[str] = Counter()
+        for src in exec_nodes:
+            for _, tgts in pruned_main_out.get(src, []):
+                for dst in tgts:
+                    if dst in exec_nodes:
+                        fb_in[dst] += 1
+            for dst in pruned_error_out.get(src, []):
+                if dst in exec_nodes:
+                    fb_in[dst] += 1
+        covered: set[str] = set()
+        for name in enabled_order:
+            if name in exec_nodes and fb_in[name] == 0 and name not in covered:
+                other_roots.append(name)
+                covered |= _exec_reachable([name])
+        for name in enabled_order:
+            if name in exec_nodes and name not in covered:
+                other_roots.append(name)
+                covered |= _exec_reachable([name])
+
+    # 5. Collect enabled AI sub-nodes attached recursively to reachable hosts only.
+    attached_ai_nodes: set[str] = set()
+    ai_q: deque[str] = deque(exec_nodes)
+    visited_hosts: set[str] = set(exec_nodes)
+    while ai_q:
+        host = ai_q.popleft()
+        for _, sub in raw_ai_attachments.get(host, []):
+            if sub in noop_names:
+                continue
+            if sub not in exec_nodes:
+                attached_ai_nodes.add(sub)
+            if sub not in visited_hosts:
+                visited_hosts.add(sub)
+                ai_q.append(sub)
+
+    kept_nodes = exec_nodes | attached_ai_nodes
+    topo_order = [n for n in enabled_order if n in kept_nodes]
+    nodes_by_name = {n: enabled_by_name[n] for n in topo_order}
+    display_names = _build_display_name_map([nodes_by_name[n] for n in topo_order])
+    ai_only_nodes = attached_ai_nodes - exec_nodes
+
+    # 6. Restrict edges strictly to kept executable / AI nodes.
+    main_out: dict[str, list[tuple[int, list[str]]]] = {}
+    main_in: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    error_out: dict[str, list[str]] = {}
+    ai_attachments: dict[str, list[tuple[str, str]]] = {}
+
+    for src in topo_order:
+        if src in exec_nodes and src in pruned_main_out:
+            filtered_slots: list[tuple[int, list[str]]] = []
+            for slot_idx, tgts in pruned_main_out[src]:
+                ft = [d for d in tgts if d in exec_nodes]
+                filtered_slots.append((slot_idx, ft))
+                for dst in ft:
+                    main_in[dst].append((src, slot_idx))
+            while filtered_slots and not filtered_slots[-1][1]:
+                filtered_slots.pop()
+            if filtered_slots:
+                main_out[src] = filtered_slots
+        if src in exec_nodes and src in pruned_error_out:
+            fe = [d for d in pruned_error_out[src] if d in exec_nodes]
+            if fe:
+                error_out[src] = fe
+        if src in raw_ai_attachments:
+            fa = [
+                (role, sub)
+                for role, sub in raw_ai_attachments[src]
+                if sub in kept_nodes
+            ]
+            if fa:
+                ai_attachments[src] = fa
+
+    # 7. Cycle back-edge & splitInBatches loop detection on filtered exec graph.
     back_edges: set[tuple[str, str]] = set()
-    state: dict[str, int] = {}  # 1 = visiting, 2 = done
+    state: dict[str, int] = {}
 
     def _dfs(u: str) -> None:
         state[u] = 1
-        for _, targets in main_out.get(u, []):
-            for v in targets:
+        for _, tgts in main_out.get(u, []):
+            for v in tgts:
                 if state.get(v) == 1:
                     back_edges.add((u, v))
                 elif v not in state:
@@ -985,17 +1734,17 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
         if root not in state:
             _dfs(root)
 
-    # Detect which splitInBatches output slot loops back to itself.
     split_loop_slots: dict[str, int] = {}
-    for name in active_non_ai:
+    for name in topo_order:
+        if name not in exec_nodes:
+            continue
         if _clean_node_type(nodes_by_name[name]["type"]) != "splitInBatches":
             continue
-        for slot_idx, targets in main_out.get(name, []):
-            if not targets:
+        for slot_idx, tgts in main_out.get(name, []):
+            if not tgts:
                 continue
-            # Check if `name` is reachable from `targets` via main edges.
             seen: set[str] = set()
-            q = deque(targets)
+            q = deque(tgts)
             loops = False
             while q:
                 cur = q.popleft()
@@ -1015,32 +1764,39 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
 
     merge_nodes = {
         name
-        for name in active_non_ai
-        if len({src for src, _ in main_in.get(name, [])}) > 1
-        or _clean_node_type(nodes_by_name[name]["type"]) == "merge"
+        for name in topo_order
+        if name in exec_nodes
+        and (
+            len({src for src, _ in main_in.get(name, [])}) > 1
+            or _clean_node_type(nodes_by_name[name]["type"]) == "merge"
+        )
     }
     branch_nodes: set[str] = set()
-    for name in active_non_ai:
+    for name in topo_order:
+        if name not in exec_nodes:
+            continue
         short = _clean_node_type(nodes_by_name[name]["type"])
         slots = main_out.get(name, [])
-        non_empty_slots = [t for _, t in slots if t]
+        non_empty = [t for _, t in slots if t]
         if (
             short in {"if", "switch"}
             or len(slots) > 1
-            or len(non_empty_slots) > 1
-            or any(len(t) > 1 for t in non_empty_slots)
+            or len(non_empty) > 1
+            or any(len(t) > 1 for t in non_empty)
         ):
             branch_nodes.add(name)
 
     return _GraphStructure(
         nodes_by_name=nodes_by_name,
+        display_names=display_names,
         topo_order=topo_order,
-        main_out=dict(main_out),
-        main_in=dict(main_in),
-        error_out=dict(error_out),
-        ai_attachments=dict(ai_attachments),
+        exec_nodes=exec_nodes,
+        attached_ai_nodes=attached_ai_nodes,
         ai_only_nodes=ai_only_nodes,
-        disconnected_nodes=disconnected_nodes,
+        main_out=main_out,
+        main_in=dict(main_in),
+        error_out=error_out,
+        ai_attachments=ai_attachments,
         primary_triggers=primary_triggers,
         error_triggers=error_triggers,
         other_roots=other_roots,
@@ -1048,7 +1804,16 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
         split_loop_slots=split_loop_slots,
         merge_nodes=merge_nodes,
         branch_nodes=branch_nodes,
+        timezone=extract_workflow_timezone(workflow),
+        had_pruned_noop=had_pruned_noop,
+        had_pruned_dead_error=had_pruned_dead_error,
     )
+
+
+def get_filtered_workflow_nodes(workflow: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the unified filtered executable + attached AI nodes in topo order."""
+    g = _analyze_graph(workflow)
+    return [g.nodes_by_name[n] for n in g.topo_order]
 
 
 def _format_ai_tree(
@@ -1059,13 +1824,35 @@ def _format_ai_tree(
     seen = set(visited or ()) | {host}
     items: list[str] = []
     for role, sub in g.ai_attachments.get(host, []):
-        spec = _format_node_spec(g.nodes_by_name[sub])
+        spec = _format_node_spec(g.nodes_by_name[sub], g.display_names)
         if sub in g.ai_attachments and sub not in seen:
             nested = _format_ai_tree(sub, g, seen)
             items.append(f"{role}: {spec} <- [{nested}]")
         else:
             items.append(f"{role}: {spec}")
     return ", ".join(items)
+
+
+def _format_ai_models_summary(g: _GraphStructure) -> list[str]:
+    """Summarize unique AI gateway/provider + model bindings compactly."""
+    by_gateway: dict[str, list[str]] = defaultdict(list)
+    for name in g.topo_order:
+        node = g.nodes_by_name[name]
+        short = _clean_node_type(node["type"])
+        gateway = AI_GATEWAY_DISPLAY.get(short)
+        if not gateway:
+            continue
+        model = _extract_model_name(node.get("parameters") or {})
+        label = model or g.display_names.get(name, name)
+        if label not in by_gateway[gateway]:
+            by_gateway[gateway].append(label)
+    lines: list[str] = []
+    for gateway, models in by_gateway.items():
+        m_txt = ", ".join(models[:8])
+        if len(models) > 8:
+            m_txt += f", +{len(models) - 8} more"
+        lines.append(f"- {gateway}: {m_txt}")
+    return lines
 
 
 def _slot_label(node_name: str, slot_idx: int, g: _GraphStructure) -> str:
@@ -1098,11 +1885,14 @@ def _build_flow_lines(
     queue: deque[str] = deque(roots)
     queued: set[str] = set(roots)
 
+    def _dname(name: str, max_len: int = 56) -> str:
+        return _truncate_text(g.display_names.get(name, name), max_len)
+
     def _lbl(name: str) -> str:
         return (
-            _format_node_spec(g.nodes_by_name[name])
+            _format_node_spec(g.nodes_by_name[name], g.display_names)
             if inline_specs
-            else _truncate_text(name, 56)
+            else _dname(name)
         )
 
     def _is_collapsible(name: str) -> bool:
@@ -1124,45 +1914,13 @@ def _build_flow_lines(
         short = _clean_node_type(g.nodes_by_name[name]["type"])
         return short in COLLAPSIBLE_MIDDLE_TYPES
 
-    def _follow_linear(start: str) -> tuple[str, str]:
-        """Follow a single-path chain starting at `start`; return (text, stop_node)."""
-        chain: list[str] = [start]
-        cur = start
-        while True:
-            slots = g.main_out.get(cur, [])
-            if (
-                cur in g.branch_nodes
-                or (cur != start and cur in g.error_out)
-                or len(slots) != 1
-                or len(slots[0][1]) != 1
-            ):
-                break
-            nxt = slots[0][1][0]
-            if (cur, nxt) in g.back_edges:
-                return (
-                    _format_chain(chain)
-                    + f" -> {_truncate_text(nxt, 48)} (loop back)",
-                    "",
-                )
-            if nxt in g.merge_nodes or nxt in expanded:
-                if nxt not in expanded and nxt not in queued:
-                    queue.append(nxt)
-                    queued.add(nxt)
-                return _format_chain(chain) + f" -> {_truncate_text(nxt, 48)}", ""
-            expanded.add(cur)
-            chain.append(nxt)
-            cur = nxt
-            if cur in expanded:
-                break
-        return _format_chain(chain), cur
-
     def _format_chain(chain: list[str]) -> str:
         if not collapse_middle or len(chain) <= 3:
             return " -> ".join(_lbl(n) for n in chain)
         out: list[str] = []
         i = 0
         while i < len(chain):
-            if i > 0 and i < len(chain) - 1 and _is_collapsible(chain[i]):
+            if 0 < i < len(chain) - 1 and _is_collapsible(chain[i]):
                 run: list[str] = []
                 while i < len(chain) - 1 and _is_collapsible(chain[i]):
                     run.append(_clean_node_type(g.nodes_by_name[chain[i]]["type"]))
@@ -1180,17 +1938,46 @@ def _build_flow_lines(
                 i += 1
         return " -> ".join(out)
 
+    def _follow_linear(start: str) -> tuple[str, str]:
+        chain: list[str] = [start]
+        cur = start
+        while True:
+            slots = g.main_out.get(cur, [])
+            if (
+                cur in g.branch_nodes
+                or (cur != start and cur in g.error_out)
+                or len(slots) != 1
+                or len(slots[0][1]) != 1
+            ):
+                break
+            nxt = slots[0][1][0]
+            if (cur, nxt) in g.back_edges:
+                return (
+                    _format_chain(chain) + f" -> {_dname(nxt, 48)} (loop back)",
+                    "",
+                )
+            if nxt in g.merge_nodes or nxt in expanded:
+                if nxt not in expanded and nxt not in queued:
+                    queue.append(nxt)
+                    queued.add(nxt)
+                return _format_chain(chain) + f" -> {_dname(nxt, 48)}", ""
+            expanded.add(cur)
+            chain.append(nxt)
+            cur = nxt
+            if cur in expanded:
+                break
+        return _format_chain(chain), cur
+
     while queue:
         node = queue.popleft()
         if node in expanded:
             continue
         expanded.add(node)
 
-        # Prefix merge note if this node receives multiple incoming main paths.
         in_sources = list(dict.fromkeys(src for src, _ in g.main_in.get(node, [])))
         merge_prefix = ""
         if node in g.merge_nodes and len(in_sources) > 1:
-            srcs_txt = ", ".join(_truncate_text(s, 30) for s in in_sources[:4])
+            srcs_txt = ", ".join(_dname(s, 30) for s in in_sources[:4])
             if len(in_sources) > 4:
                 srcs_txt += f", +{len(in_sources) - 4}"
             merge_prefix = f" (merge <- {srcs_txt})"
@@ -1198,7 +1985,6 @@ def _build_flow_lines(
         slots = g.main_out.get(node, [])
         err_targets = g.error_out.get(node, [])
 
-        # Case 1: Single output slot with single target (linear start).
         if node not in g.branch_nodes and len(slots) == 1 and len(slots[0][1]) == 1:
             text, stop = _follow_linear(node)
             if merge_prefix:
@@ -1214,56 +2000,58 @@ def _build_flow_lines(
                     queue.append(stop)
                     queued.add(stop)
             if err_targets:
-                err_txt = ", ".join(_truncate_text(t, 44) for t in err_targets)
-                lines.append(f"- {_truncate_text(node, 48)} [on error] -> {err_txt}")
+                err_txt = ", ".join(_dname(t, 44) for t in err_targets)
+                lines.append(f"- {_dname(node, 48)} [on error] -> {err_txt}")
                 for t in err_targets:
                     if t not in expanded and t not in queued:
                         queue.append(t)
                         queued.add(t)
             continue
 
-        # Case 2: Multi-slot branch (`If`, `Switch`, `splitInBatches`, or fan-out).
         short = _clean_node_type(g.nodes_by_name[node]["type"])
         if len(slots) > 1 or short in {"if", "switch"}:
-            # Ensure If shows both true(0) and false(1) slots explicitly.
-            slot_map = {idx: targets for idx, targets in slots}
+            slot_map = {idx: tgts for idx, tgts in slots}
             max_slot = max(slot_map, default=-1)
             if short == "if":
                 max_slot = max(max_slot, 1)
+            elif short == "switch":
+                rule_labels = _extract_switch_rule_labels(
+                    g.nodes_by_name[node].get("parameters") or {}
+                )
+                if rule_labels:
+                    max_slot = max(max_slot, max(rule_labels))
             branch_parts: list[str] = []
             for slot_idx in range(max_slot + 1):
                 targets = slot_map.get(slot_idx, [])
                 slbl = _slot_label(node, slot_idx, g)
                 if not targets:
-                    if short == "if":
+                    if short in {"if", "switch"}:
                         branch_parts.append(f"[{slbl}]: (none)")
                     continue
                 if len(targets) == 1:
                     dst = targets[0]
                     if (node, dst) in g.back_edges:
                         branch_parts.append(
-                            f"[{slbl}] -> {_truncate_text(dst, 48)} (loop back)"
+                            f"[{slbl}] -> {_dname(dst, 48)} (loop back)"
                         )
                     elif dst in g.merge_nodes or dst in expanded:
-                        branch_parts.append(f"[{slbl}] -> {_truncate_text(dst, 48)}")
+                        branch_parts.append(f"[{slbl}] -> {_dname(dst, 48)}")
                         if dst not in expanded and dst not in queued:
                             queue.append(dst)
                             queued.add(dst)
                     else:
                         sub_txt, stop = _follow_linear(dst)
                         branch_parts.append(f"[{slbl}] -> {sub_txt}")
-                        if stop and (
-                            stop in g.branch_nodes or stop in g.error_out
-                        ):
+                        if stop and (stop in g.branch_nodes or stop in g.error_out):
                             if stop not in expanded and stop not in queued:
                                 queue.append(stop)
                                 queued.add(stop)
                 else:
                     t_list = ", ".join(
                         (
-                            f"{_truncate_text(d, 40)} (loop back)"
+                            f"{_dname(d, 40)} (loop back)"
                             if (node, d) in g.back_edges
-                            else _truncate_text(d, 40)
+                            else _dname(d, 40)
                         )
                         for d in targets
                     )
@@ -1288,9 +2076,9 @@ def _build_flow_lines(
             targets = slots[0][1]
             t_list = ", ".join(
                 (
-                    f"{_truncate_text(d, 40)} (loop back)"
+                    f"{_dname(d, 40)} (loop back)"
                     if (node, d) in g.back_edges
-                    else _truncate_text(d, 40)
+                    else _dname(d, 40)
                 )
                 for d in targets
             )
@@ -1304,19 +2092,22 @@ def _build_flow_lines(
                     queue.append(d)
                     queued.add(d)
         elif not slots and not err_targets:
-            # Terminal sink or single isolated root.
             if node in roots or merge_prefix:
                 lines.append(f"- {_lbl(node)}{merge_prefix}")
 
         if err_targets:
-            err_txt = ", ".join(_truncate_text(t, 44) for t in err_targets)
-            lines.append(f"- {_truncate_text(node, 48)} [on error] -> {err_txt}")
+            err_txt = ", ".join(_dname(t, 44) for t in err_targets)
+            lines.append(f"- {_dname(node, 48)} [on error] -> {err_txt}")
             for t in err_targets:
                 if t not in expanded and t not in queued:
                     queue.append(t)
                     queued.add(t)
 
     return lines
+
+
+def _format_role_tag(role: str) -> str:
+    return "[mcp-server]" if role == "mcp" else role
 
 
 def _summary_header(g: _GraphStructure) -> str:
@@ -1328,11 +2119,13 @@ def _summary_header(g: _GraphStructure) -> str:
             trig_counts[role] += 1
     if trig_counts:
         t_txt = ", ".join(
-            f"{trig_counts[r]} {r}"
-            for r in ("event", "interactive", "manual", "error")
+            f"{trig_counts[r]} {_format_role_tag(r)}"
+            for r in ("event", "mcp", "interactive", "manual", "error")
             if trig_counts[r]
         )
         parts.append(f"triggers: {t_txt}")
+    if g.timezone:
+        parts.append(f"timezone: {g.timezone}")
     if g.branch_nodes:
         parts.append(f"branches: {len(g.branch_nodes)}")
     if g.merge_nodes:
@@ -1342,20 +2135,13 @@ def _summary_header(g: _GraphStructure) -> str:
         parts.append(f"loops: {loops}")
     if g.ai_only_nodes:
         parts.append(f"ai-subnodes: {len(g.ai_only_nodes)}")
-    disabled_cnt = sum(
-        n.get("disabled") is True for n in g.nodes_by_name.values()
-    )
-    if disabled_cnt:
-        parts.append(f"disabled: {disabled_cnt}")
-    if g.disconnected_nodes:
-        parts.append(f"disconnected: {len(g.disconnected_nodes)}")
     return "Summary: " + " | ".join(parts)
 
 
 def _render_full_digest(g: _GraphStructure) -> str:
     sections: list[str] = [_summary_header(g)]
 
-    # Exclude error-only nodes so the main Nodes section stays focused.
+    # Exclude error-only nodes from main Nodes section.
     error_only: set[str] = set()
     if g.error_triggers:
         seen_err: set[str] = set()
@@ -1380,23 +2166,20 @@ def _render_full_digest(g: _GraphStructure) -> str:
         error_only = seen_err - seen_main
 
     main_nodes = [
-        n
-        for n in g.topo_order
-        if n not in g.ai_only_nodes
-        and n not in g.disconnected_nodes
-        and n not in error_only
+        n for n in g.topo_order if n in g.exec_nodes and n not in error_only
     ]
     if main_nodes:
         sections.append("Nodes:")
         sections.extend(
-            f"- {_format_node_spec(g.nodes_by_name[n])}" for n in main_nodes
+            f"- {_format_node_spec(g.nodes_by_name[n], g.display_names)}"
+            for n in main_nodes
         )
 
     main_roots = g.primary_triggers + g.other_roots
     if main_roots:
         role_tags = list(
             dict.fromkeys(
-                r
+                _format_role_tag(r)
                 for n in g.primary_triggers
                 if (r := _trigger_role(g.nodes_by_name[n]["type"]))
             )
@@ -1424,19 +2207,12 @@ def _render_full_digest(g: _GraphStructure) -> str:
     if ai_hosts:
         sections.append("AI Attachments:")
         for host in ai_hosts:
-            sections.append(
-                f"- {_truncate_text(host, 48)} <- {_format_ai_tree(host, g)}"
-            )
+            hname = _truncate_text(g.display_names.get(host, host), 48)
+            sections.append(f"- {hname} <- {_format_ai_tree(host, g)}")
 
     if g.error_triggers:
         sections.append("Error Flow (error trigger):")
         sections.extend(_build_flow_lines(g.error_triggers, g, inline_specs=True))
-
-    if g.disconnected_nodes:
-        sections.append("Disconnected:")
-        for name in g.topo_order:
-            if name in g.disconnected_nodes:
-                sections.append(f"- {_format_node_spec(g.nodes_by_name[name])}")
 
     return "\n".join(sections)
 
@@ -1445,7 +2221,6 @@ def _render_compressed_digest(g: _GraphStructure) -> str:
     """Tier 1: inline specs in Flow, collapse repetitive generic middle chains."""
     sections: list[str] = [_summary_header(g)]
 
-    # Preserve first occurrence of each distinct non-generic service type.
     seen_types: set[str] = set()
     keep_first: set[str] = set()
     for name in g.topo_order:
@@ -1458,7 +2233,7 @@ def _render_compressed_digest(g: _GraphStructure) -> str:
     if main_roots:
         role_tags = list(
             dict.fromkeys(
-                r
+                _format_role_tag(r)
                 for n in g.primary_triggers
                 if (r := _trigger_role(g.nodes_by_name[n]["type"]))
             )
@@ -1479,6 +2254,11 @@ def _render_compressed_digest(g: _GraphStructure) -> str:
             )
         )
 
+    ai_models = _format_ai_models_summary(g)
+    if ai_models:
+        sections.append("AI Providers & Models:")
+        sections.extend(ai_models)
+
     nested_ai_subs = {
         sub for subs in g.ai_attachments.values() for _, sub in subs
     }
@@ -1492,19 +2272,12 @@ def _render_compressed_digest(g: _GraphStructure) -> str:
     if ai_hosts:
         sections.append("AI Attachments:")
         for host in ai_hosts:
-            sections.append(
-                f"- {_truncate_text(host, 44)} <- {_format_ai_tree(host, g)}"
-            )
+            hname = _truncate_text(g.display_names.get(host, host), 44)
+            sections.append(f"- {hname} <- {_format_ai_tree(host, g)}")
 
     if g.error_triggers:
         sections.append("Error Flow (error trigger):")
         sections.extend(_build_flow_lines(g.error_triggers, g, inline_specs=True))
-
-    if g.disconnected_nodes:
-        disc = [n for n in g.topo_order if n in g.disconnected_nodes]
-        preview = ", ".join(_format_node_spec(g.nodes_by_name[n]) for n in disc[:4])
-        extra = f" (+{len(disc) - 4} more)" if len(disc) > 4 else ""
-        sections.append(f"Disconnected: {preview}{extra}")
 
     return "\n".join(sections)
 
@@ -1513,47 +2286,54 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
     """Tier 2: high-signal structural skeleton for giant workflows (<= 1,800 chars)."""
     lines: list[str] = [_summary_header(g)]
 
-    # 1. Triggers (event, interactive, manual, error).
+    # 1. Active triggers (preserving every schedule & MCP tag).
     trig_lines: list[str] = []
     for name in g.primary_triggers + g.error_triggers:
         role = _trigger_role(g.nodes_by_name[name]["type"]) or "event"
-        trig_lines.append(f"- [{role}] {_format_node_spec(g.nodes_by_name[name])}")
+        rtag = "mcp-server" if role == "mcp" else role
+        spec = _format_node_spec(g.nodes_by_name[name], g.display_names)
+        trig_lines.append(f"- [{rtag}] {spec}")
     if trig_lines:
         lines.append("Triggers:")
-        lines.extend(trig_lines[:6])
-        if len(trig_lines) > 6:
-            lines.append(f"- (+{len(trig_lines) - 6} more triggers)")
+        lines.extend(trig_lines[:8])
+        if len(trig_lines) > 8:
+            lines.append(f"- (+{len(trig_lines) - 8} more triggers)")
 
-    # 2. Deduplicated Services & Operations (non-generic services prioritized first).
+    # 2. Deduplicated Services & Operations (surfacing AI gateways + models).
     type_counts: Counter[str] = Counter()
     type_ops: dict[str, list[str]] = defaultdict(list)
     type_hosts: dict[str, list[str]] = defaultdict(list)
+    type_models: dict[str, list[str]] = defaultdict(list)
     for name in g.topo_order:
-        if name in g.disconnected_nodes:
-            continue
         node = g.nodes_by_name[name]
         short = _clean_node_type(node["type"])
-        type_counts[short] += 1
+        key_label = AI_GATEWAY_DISPLAY.get(short, short)
+        type_counts[key_label] += 1
         op, hints = _extract_node_op_and_hints(node)
-        if op and op not in type_ops[short] and len(type_ops[short]) < 4:
-            type_ops[short].append(op)
+        if op and op not in type_ops[key_label] and len(type_ops[key_label]) < 4:
+            type_ops[key_label].append(op)
         if short in {"httpRequest", "httpRequestTool"}:
             for h in hints:
                 if (
                     "." in h
-                    and h not in type_hosts[short]
-                    and len(type_hosts[short]) < 4
+                    and h not in type_hosts[key_label]
+                    and len(type_hosts[key_label]) < 4
                 ):
-                    type_hosts[short].append(h)
+                    type_hosts[key_label].append(h)
+        if short in AI_GATEWAY_DISPLAY:
+            model = _extract_model_name(node.get("parameters") or {})
+            if model and model not in type_models[key_label]:
+                type_models[key_label].append(model)
 
-    service_types = [
-        t for t in type_counts if t not in GENERIC_STRUCTURAL_TYPES
-    ]
+    generic_labels = {
+        AI_GATEWAY_DISPLAY.get(t, t) for t in GENERIC_STRUCTURAL_TYPES
+    }
+    service_types = [t for t in type_counts if t not in generic_labels]
     service_types.sort(key=lambda t: (-type_counts[t], t))
     plumbing_types = [
         t
         for t in type_counts
-        if t in GENERIC_STRUCTURAL_TYPES
+        if t in generic_labels
         and _trigger_role(f"n8n-nodes-base.{t}") is None
     ]
     plumbing_types.sort(key=lambda t: (-type_counts[t], t))
@@ -1561,9 +2341,12 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
     def _fmt_type(t: str) -> str:
         ops = type_ops.get(t)
         hosts = type_hosts.get(t)
-        detail_parts = []
+        models = type_models.get(t)
+        detail_parts: list[str] = []
         if ops:
             detail_parts.append("/".join(ops[:3]))
+        if models:
+            detail_parts.append(",".join(models[:6]))
         if hosts:
             detail_parts.append(",".join(hosts[:3]))
         detail = f" [{'; '.join(detail_parts)}]" if detail_parts else ""
@@ -1581,7 +2364,12 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
             plumb_txt += f"; (+{len(plumbing_types) - 10} more)"
         lines.append(f"Core Steps: {plumb_txt}")
 
-    # 3. AI Attachments (models, tools, memory, vector stores).
+    # 3. AI Gateways / Models & Host Attachments.
+    ai_models = _format_ai_models_summary(g)
+    if ai_models:
+        lines.append("AI Providers & Models:")
+        lines.extend(ai_models)
+
     nested_ai_subs = {
         sub for subs in g.ai_attachments.values() for _, sub in subs
     }
@@ -1594,15 +2382,28 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
     ]
     if ai_hosts:
         lines.append("AI Attachments:")
-        for host in ai_hosts[:5]:
+        if len(ai_hosts) <= 6:
+            shown_hosts = ai_hosts
+        else:
+            # Always preserve terminal AI hosts (e.g., final arbitrator agent).
+            terminal_hosts = [h for h in ai_hosts if not g.main_out.get(h)]
+            shown_hosts = list(ai_hosts[:5])
+            for th in terminal_hosts:
+                if th not in shown_hosts and len(shown_hosts) < 6:
+                    shown_hosts.append(th)
+            for h in ai_hosts:
+                if h not in shown_hosts and len(shown_hosts) < 6:
+                    shown_hosts.append(h)
+        for host in shown_hosts:
+            hname = _truncate_text(g.display_names.get(host, host), 36)
+            tree = _truncate_text(_format_ai_tree(host, g), 130)
+            lines.append(f"- {hname} <- {tree}")
+        if len(ai_hosts) > len(shown_hosts):
             lines.append(
-                f"- {_truncate_text(host, 36)} <- "
-                f"{_truncate_text(_format_ai_tree(host, g), 140)}"
+                f"- (+{len(ai_hosts) - len(shown_hosts)} more AI host nodes)"
             )
-        if len(ai_hosts) > 5:
-            lines.append(f"- (+{len(ai_hosts) - 5} more AI host nodes)")
 
-    # 4. Topology Highlights (branches, loops, merges, error handling).
+    # 4. Topology Highlights (branches, loops, merges, functional error flow).
     topo_notes: list[str] = []
     if_switch = [
         n
@@ -1611,10 +2412,11 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
         and _clean_node_type(g.nodes_by_name[n]["type"]) in {"if", "switch"}
     ]
     for bnode in if_switch[:4]:
-        spec = _format_node_spec(g.nodes_by_name[bnode])
+        spec = _format_node_spec(g.nodes_by_name[bnode], g.display_names)
         slots = g.main_out.get(bnode, [])
         outs = [
-            f"{_slot_label(bnode, idx, g)}->{_truncate_text(tgts[0], 22)}"
+            f"{_slot_label(bnode, idx, g)}->"
+            f"{_truncate_text(g.display_names.get(tgts[0], tgts[0]), 22)}"
             for idx, tgts in slots
             if tgts
         ]
@@ -1625,24 +2427,45 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
     loops = [
         n
         for n in g.topo_order
-        if _clean_node_type(g.nodes_by_name[n]["type"]) == "splitInBatches"
+        if n in g.exec_nodes
+        and _clean_node_type(g.nodes_by_name[n]["type"]) == "splitInBatches"
     ]
     if loops:
-        loop_names = ", ".join(_truncate_text(n, 28) for n in loops[:4])
+        loop_names = ", ".join(
+            _truncate_text(g.display_names.get(n, n), 28) for n in loops[:4]
+        )
         extra = f" (+{len(loops) - 4})" if len(loops) > 4 else ""
         topo_notes.append(f"Batch loops ({len(loops)}): {loop_names}{extra}")
     elif g.back_edges:
         edges_txt = ", ".join(
-            f"{_truncate_text(u, 22)}->{_truncate_text(v, 22)}"
+            f"{_truncate_text(g.display_names.get(u, u), 22)}->"
+            f"{_truncate_text(g.display_names.get(v, v), 22)}"
             for u, v in sorted(g.back_edges)[:3]
         )
         topo_notes.append(f"Cycles ({len(g.back_edges)}): {edges_txt}")
 
     if g.merge_nodes:
         merges = [n for n in g.topo_order if n in g.merge_nodes]
-        m_txt = ", ".join(_truncate_text(n, 26) for n in merges[:4])
+        m_txt = ", ".join(
+            _truncate_text(g.display_names.get(n, n), 26) for n in merges[:4]
+        )
         extra = f" (+{len(merges) - 4})" if len(merges) > 4 else ""
         topo_notes.append(f"Merges ({len(merges)}): {m_txt}{extra}")
+
+    fanouts = [
+        (n, len(tgts))
+        for n in g.topo_order
+        if n in g.exec_nodes
+        for _, tgts in g.main_out.get(n, [])
+        if len(tgts) >= 2
+    ]
+    if fanouts:
+        f_txt = "; ".join(
+            f"{_truncate_text(g.display_names.get(n, n), 24)}->{cnt} parallel"
+            for n, cnt in fanouts[:3]
+        )
+        extra = f" (+{len(fanouts) - 3})" if len(fanouts) > 3 else ""
+        topo_notes.append(f"Parallel fanout ({len(fanouts)}): {f_txt}{extra}")
 
     if g.error_triggers:
         err_flow = _build_flow_lines(g.error_triggers, g, inline_specs=True)
@@ -1653,21 +2476,14 @@ def _render_skeleton_digest(g: _GraphStructure) -> str:
         lines.append("Topology Highlights:")
         lines.extend(f"- {note}" for note in topo_notes)
 
-    # 5. Terminal Outputs (deduplicated non-noOp sinks).
+    # 5. Terminal Outputs (deduplicated; noOps already pruned).
     sinks = [
-        n
-        for n in g.topo_order
-        if n not in g.ai_only_nodes
-        and n not in g.disconnected_nodes
-        and not g.main_out.get(n)
+        n for n in g.topo_order if n in g.exec_nodes and not g.main_out.get(n)
     ]
-    real_sinks = [
-        n for n in sinks if _clean_node_type(g.nodes_by_name[n]["type"]) != "noOp"
-    ] or sinks
-    if real_sinks:
+    if sinks:
         seen_sink_specs: list[str] = []
-        for s in real_sinks:
-            sp = _format_node_spec(g.nodes_by_name[s])
+        for s in sinks:
+            sp = _format_node_spec(g.nodes_by_name[s], g.display_names)
             if sp not in seen_sink_specs:
                 seen_sink_specs.append(sp)
         lines.append("Terminal Outputs:")
@@ -1700,12 +2516,15 @@ def _cap_lines(lines: list[str], max_chars: int) -> str:
 
 
 def build_workflow_digest(workflow: dict[str, Any]) -> str:
-    """Build a graph-first deterministic digest strictly capped at 1,800 chars."""
+    """Build a graph-first filtered deterministic digest capped at 1,800 chars."""
     nodes = workflow.get("nodes") or []
     if not nodes:
         return "Summary: 0 nodes"
 
     g = _analyze_graph(workflow)
+    if not g.topo_order:
+        return "Summary: 0 nodes"
+
     tier0 = _render_full_digest(g)
     if len(tier0) <= MAX_DIGEST_CHARS:
         return tier0
@@ -1718,8 +2537,87 @@ def build_workflow_digest(workflow: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Component B: Single-Call Structured Prompt
+# Component B: Deterministic Opener Assignment & Structured Prompt
 # ---------------------------------------------------------------------------
+
+
+def classify_primary_trigger(workflow: dict[str, Any]) -> str:
+    """Classify filtered active trigger into schedule/webhook/chat/manual/mcp/event."""
+    g = _analyze_graph(workflow)
+    trig_shorts = [
+        _clean_node_type(g.nodes_by_name[n]["type"])
+        for n in (g.primary_triggers + g.error_triggers)
+    ]
+    if MCP_TRIGGER in trig_shorts:
+        return "mcp"
+    if any(s in {"scheduleTrigger", "cron"} for s in trig_shorts):
+        return "schedule"
+    if "webhook" in trig_shorts:
+        return "webhook"
+    if "chatTrigger" in trig_shorts:
+        return "chat"
+    if any(s in MANUAL_TRIGGERS for s in trig_shorts):
+        return "manual"
+    return "event"
+
+
+def assign_opener_family(
+    record_id: str,
+    workflow: dict[str, Any],
+) -> tuple[str, str]:
+    """Deterministically assign a trigger-compatible opener family via SHA-256."""
+    trig_kind = classify_primary_trigger(workflow)
+    families = TRIGGER_OPENER_FAMILIES.get(trig_kind, TRIGGER_OPENER_FAMILIES["event"])
+    digest = hashlib.sha256(record_id.encode("utf-8")).digest()
+    idx = int.from_bytes(digest[:8], "big") % len(families)
+    family = families[idx]
+    return family, OPENER_FAMILY_INSTRUCTIONS[family]
+
+
+def classify_actual_opener_family(
+    text: str,
+    *,
+    trigger_kind: str | None = None,
+) -> str:
+    """Classify the actual opening style of a generated detailed_request."""
+    cleaned = text.strip()
+    if not cleaned:
+        return "empty"
+    if trigger_kind == "mcp" and OPENER_FAMILY_PATTERNS["mcp_first"].search(cleaned):
+        return "mcp_first"
+    if trigger_kind == "mcp" and OPENER_FAMILY_PATTERNS["expose"].search(cleaned):
+        return "expose"
+    if trigger_kind == "manual" and OPENER_FAMILY_PATTERNS["manual_first"].search(
+        cleaned
+    ):
+        return "manual_first"
+    if trigger_kind == "schedule" and OPENER_FAMILY_PATTERNS["schedule_first"].search(
+        cleaned
+    ):
+        return "schedule_first"
+    if trigger_kind == "webhook" and OPENER_FAMILY_PATTERNS["webhook_first"].search(
+        cleaned
+    ):
+        return "webhook_first"
+    if trigger_kind == "chat" and OPENER_FAMILY_PATTERNS["chat_first"].search(cleaned):
+        return "chat_first"
+    ordered = (
+        "mcp_first",
+        "manual_first",
+        "schedule_first",
+        "create",
+        "build",
+        "i_need",
+        "automatically",
+        "design",
+        "set_up",
+        "expose",
+        "event_first",
+    )
+    for fam in ordered:
+        if OPENER_FAMILY_PATTERNS[fam].search(cleaned):
+            return fam
+    return "other"
 
 
 def _scrub_overview_text(text: str) -> str:
@@ -1750,7 +2648,6 @@ def _format_overview_context(
     if not title and not body and not blocks and not use_cases:
         return "Overview: (none provided — rely solely on Graph Digest)"
 
-    # Allocate space cleanly so title, summary, blocks, and use cases fit <= max_chars.
     parts: list[str] = []
     if title:
         parts.append(f"Title: {_truncate_text(title, 140)}")
@@ -1789,10 +2686,18 @@ def build_generation_messages(
     *,
     retry_hint: str | None = None,
 ) -> list[dict[str, str]]:
-    """Build static-system + graph-grounded user chat messages for one workflow."""
+    """Build static-system + graph-grounded user chat messages with opener guidance."""
     overview_block = _format_overview_context(record.get("overview"))
-    digest = build_workflow_digest(record["workflow"])
-    user_content = f"{overview_block}\n\nGraph Digest:\n{digest}"
+    wf = record["workflow"]
+    digest = build_workflow_digest(wf)
+    rec_id = str(record.get("id") or "default")
+    opener_family, opener_instruction = assign_opener_family(rec_id, wf)
+
+    user_content = (
+        f"{overview_block}\n\n"
+        f"Opener style ({opener_family}): {opener_instruction}\n\n"
+        f"Graph Digest:\n{digest}"
+    )
     if retry_hint:
         user_content += (
             f"\n\nCorrection required (fix all issues from previous attempt): "
@@ -1805,7 +2710,7 @@ def build_generation_messages(
 
 
 # ---------------------------------------------------------------------------
-# Component C: Deterministic Quality Gate
+# Component C: Deterministic Quality Gate (Unified Filtered Graph)
 # ---------------------------------------------------------------------------
 
 
@@ -1828,7 +2733,6 @@ def _service_family_for_node(
         display, syns = SERVICE_SYNONYMS[fam]
         return fam, display, syns
 
-    # Strip common role suffixes/prefixes to normalize community & standard variants.
     stem = short
     for prefix in ("lmChat", "embeddings", "vectorStore", "tool"):
         if stem.startswith(prefix) and len(stem) > len(prefix):
@@ -1852,7 +2756,6 @@ def _service_family_for_node(
         display, syns = SERVICE_SYNONYMS[snake]
         return snake, display, syns
 
-    # Generic fallback for rarer third-party services (skip single/tiny tokens).
     words = _split_camel_words(stem)
     if len(words) < 3 or words in {"node", "custom", "api", "http", "data", "helper"}:
         return None
@@ -1860,19 +2763,21 @@ def _service_family_for_node(
     compact = words.replace(" ", "")
     if compact != words:
         syns_list.append(compact)
-    display = words.title()
-    return f"svc:{compact}", display, tuple(syns_list)
+    return f"svc:{compact}", words.title(), tuple(syns_list)
 
 
 def extract_expected_services(
     workflow: dict[str, Any],
 ) -> list[tuple[str, str, tuple[str, ...]]]:
-    """Extract unique recognizable non-generic services from enabled nodes."""
+    """Extract unique recognizable services from the unified filtered graph.
+
+    Counts each service/gateway family (e.g., OpenRouter) once per workflow and
+    never includes disconnected or disabled nodes.
+    """
+    filtered_nodes = get_filtered_workflow_nodes(workflow)
     seen: set[str] = set()
     services: list[tuple[str, str, tuple[str, ...]]] = []
-    for node in workflow.get("nodes", []):
-        if node.get("disabled") is True:
-            continue
+    for node in filtered_nodes:
         fam = _service_family_for_node(node.get("type", ""))
         if fam is not None and fam[0] not in seen:
             seen.add(fam[0])
@@ -1893,11 +2798,12 @@ def _word_count(text: str) -> int:
 def validate_nl_pair(
     pair: dict[str, Any],
     workflow: dict[str, Any],
+    *,
+    expected_opener: str | None = None,
 ) -> tuple[list[str], float]:
     """Deterministically validate an NL pair; return (errors, structural_coverage).
 
-    Note: structural_coverage is a heuristic in [0.0, 1.0] measuring recognizable
-    service + branching coverage in `detailed_request`, not semantic accuracy.
+    Uses the exact same filtered executable + attached AI graph as digest rendering.
     """
     errors: list[str] = []
     if not isinstance(pair, dict):
@@ -1927,8 +2833,8 @@ def validate_nl_pair(
     if len(concise) >= len(detailed):
         errors.append("concise_not_shorter_than_detailed")
 
-    # Word-count bounds (softly relaxed lower bound for 1-2 node workflows).
-    n_nodes = len(workflow.get("nodes") or [])
+    g = _analyze_graph(workflow)
+    n_nodes = len(g.topo_order) or len(workflow.get("nodes") or [])
     concise_min = 6 if n_nodes <= 2 else 8
     detailed_min = 15 if n_nodes <= 2 else 20
     c_words = _word_count(concise)
@@ -1942,7 +2848,6 @@ def validate_nl_pair(
             f"detailed_word_count_out_of_bounds({d_words}, expected {detailed_min}-200)"
         )
 
-    # Forbidden voice, assistant chatter, markdown fences, and n8n/redaction leakage.
     for field_name, text in (
         ("concise_request", concise),
         ("detailed_request", detailed),
@@ -1955,12 +2860,28 @@ def validate_nl_pair(
             if pattern.search(text):
                 errors.append(f"{field_name}:{label}")
 
-    # Structural coverage heuristic evaluated primarily against detailed_request.
+    # Trigger-compatible & family-level opener validation on detailed_request.
+    trig_kind = classify_primary_trigger(workflow)
+    if trig_kind != "schedule" and _SCHEDULE_ONLY_OPENER_RE.search(detailed):
+        errors.append(
+            f"detailed_request:trigger_incompatible_opener"
+            f"(schedule opener on '{trig_kind}' workflow)"
+        )
+    if expected_opener is not None:
+        pat = OPENER_FAMILY_PATTERNS.get(expected_opener)
+        if pat is not None and not pat.search(detailed):
+            actual = classify_actual_opener_family(detailed, trigger_kind=trig_kind)
+            instr = OPENER_FAMILY_INSTRUCTIONS.get(expected_opener, "")
+            errors.append(
+                f"detailed_request:opener_family_mismatch"
+                f"(expected '{expected_opener}', got '{actual}'): {instr}"
+            )
+
+    # Unified filtered graph for structural_coverage on detailed_request.
     expected_services = extract_expected_services(workflow)
     has_branching = any(
-        _clean_node_type(n.get("type", "")) in {"if", "switch"}
-        and n.get("disabled") is not True
-        for n in (workflow.get("nodes") or [])
+        _clean_node_type(g.nodes_by_name[n]["type"]) in {"if", "switch"}
+        for n in g.exec_nodes
     )
 
     detailed_lower = detailed.lower()
@@ -1982,7 +2903,6 @@ def validate_nl_pair(
 
     coverage = round(matched / total, 4) if total > 0 else 1.0
 
-    # Never reject concise_request for omitting secondary branches/error handlers.
     if len(expected_services) >= 2 and coverage < 0.5:
         errors.append(
             f"low_structural_coverage({coverage:.2f}): detailed_request missing "
@@ -1998,16 +2918,57 @@ def format_retry_hint(errors: list[str]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Component D: Loading, Stratified Selection, vLLM Runner, and CLI
+# Component D: Loading, Stratified Selection, vLLM Runner, Manifest & CLI
 # ---------------------------------------------------------------------------
 
 
-def load_clean_workflows(path: Path) -> tuple[list[dict[str, Any]], int]:
-    """Load Phase 1 clean_workflows.jsonl, verifying unique non-empty IDs.
+def _guard_output_path(output_path: Path) -> None:
+    """Refuse to write into the read-only v1 baseline directory `data/pairs/`."""
+    resolved = output_path.resolve()
+    v1_resolved = PROTECTED_V1_DIR.resolve()
+    if resolved == v1_resolved or resolved.is_relative_to(v1_resolved):
+        raise ValueError(
+            f"Refusing to write into protected v1 directory '{PROTECTED_V1_DIR}': "
+            f"{output_path}"
+        )
+    parts_lower = [p.lower() for p in output_path.parts]
+    for i in range(len(parts_lower) - 1):
+        if parts_lower[i] == "data" and parts_lower[i + 1] == "pairs":
+            raise ValueError(
+                f"Refusing to write into protected v1 directory 'data/pairs': "
+                f"{output_path}"
+            )
 
-    Malformed JSON lines are skipped safely with a warning; duplicate or missing
-    IDs on valid records raise ValueError to protect 1:1 workflow mapping.
-    """
+
+def _parse_id_list(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    ids: list[str] = []
+    seen: set[str] = set()
+    for part in re.split(r"[\s,]+", raw.strip()):
+        pid = part.strip()
+        if pid and pid not in seen:
+            seen.add(pid)
+            ids.append(pid)
+    return ids
+
+
+def load_ids_file(path: Path) -> list[str]:
+    """Load workflow IDs from a text file (newline/comma separated, # comments)."""
+    ids: list[str] = []
+    seen: set[str] = set()
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            clean = line.split("#", 1)[0].strip()
+            for pid in _parse_id_list(clean):
+                if pid not in seen:
+                    seen.add(pid)
+                    ids.append(pid)
+    return ids
+
+
+def load_clean_workflows(path: Path) -> tuple[list[dict[str, Any]], int]:
+    """Load Phase 1 clean_workflows.jsonl, verifying unique non-empty IDs."""
     records: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     malformed = 0
@@ -2078,6 +3039,8 @@ def _record_tags(record: dict[str, Any]) -> tuple[str, set[str]]:
         tags.add("loop_or_cycle")
     if ERROR_TRIGGER in shorts:
         tags.add("error_trigger")
+    if MCP_TRIGGER in shorts:
+        tags.add("mcp_trigger")
     return tier, tags
 
 
@@ -2092,6 +3055,7 @@ _REPORT_BUCKETS: tuple[str, ...] = (
     "large_40plus",
     "loop_or_cycle",
     "error_trigger",
+    "mcp_trigger",
 )
 
 
@@ -2128,13 +3092,11 @@ def select_stratified_records(
             selected_ids.add(rid)
             selected.append(rec)
 
-    # 1. Pin explicitly requested IDs first when present.
     for pid in pinned_ids:
         if pid in by_id and len(selected) < target:
             _add(by_id[pid])
             pinned_included.append(pid)
 
-    # 2. Target quotas for mutually exclusive complexity tiers & overlapping floors.
     simple_q = max(1, round(target * 0.14)) if full_counts["tier:simple"] else 0
     complex_q = max(1, round(target * 0.44)) if full_counts["tier:complex"] else 0
     inter_q = max(0, target - simple_q - complex_q)
@@ -2147,6 +3109,9 @@ def select_stratified_records(
     feature_floors = {
         "error_trigger": min(
             max(1, round(target * 0.04)), full_counts["error_trigger"]
+        ),
+        "mcp_trigger": min(
+            max(1, round(target * 0.04)), full_counts["mcp_trigger"]
         ),
         "large_40plus": min(
             max(1, round(target * 0.10)), full_counts["large_40plus"]
@@ -2175,7 +3140,6 @@ def select_stratified_records(
     for rec in selected:
         sel_counts.update(tag_map[rec["id"]])
 
-    # 3. Greedy deficit filling: satisfy rarest unsatisfied feature floors first.
     while len(selected) < target:
         unsatisfied_feats = [
             b for b, floor in feature_floors.items() if sel_counts[b] < floor
@@ -2186,7 +3150,6 @@ def select_stratified_records(
         chosen: dict[str, Any] | None = None
 
         if unsatisfied_feats:
-            # Pick the rarest unsatisfied feature bucket with available candidates.
             unsatisfied_feats.sort(key=lambda b: (full_counts[b], b))
             for bucket in unsatisfied_feats:
                 pool = [
@@ -2278,8 +3241,8 @@ def _failed_csv_path(output_path: Path) -> Path:
     return output_path.with_name(f"{output_path.stem}_failed.csv")
 
 
-def _load_completed_ids(output_path: Path) -> set[str]:
-    completed: set[str] = set()
+def _load_completed_records(output_path: Path) -> dict[str, dict[str, Any]]:
+    completed: dict[str, dict[str, Any]] = {}
     if not output_path.exists():
         return completed
     with output_path.open("r", encoding="utf-8") as handle:
@@ -2292,7 +3255,7 @@ def _load_completed_ids(output_path: Path) -> set[str]:
             except json.JSONDecodeError:
                 continue
             if isinstance(rec, dict) and isinstance(rec.get("id"), str) and rec["id"]:
-                completed.add(rec["id"])
+                completed[rec["id"]] = rec
     return completed
 
 
@@ -2349,6 +3312,112 @@ def _serialize_jsonl_line(obj: dict[str, Any]) -> str:
     return line.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + "\n"
 
 
+def _sha256_file(path: Path | None) -> str | None:
+    if path is None or not path.is_file():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _git_commit_sha() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+        return out.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _package_version(pkg: str) -> str | None:
+    try:
+        return importlib.metadata.version(pkg)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _detect_gpu_info() -> dict[str, Any] | None:
+    try:
+        import torch  # type: ignore[import-not-found]
+
+        if torch.cuda.is_available():
+            count = torch.cuda.device_count()
+            names = [torch.cuda.get_device_name(i) for i in range(count)]
+            return {"count": count, "devices": names}
+    except Exception:
+        pass
+    return None
+
+
+def _distribution_dict(counter: Counter[str], total: int) -> dict[str, dict[str, Any]]:
+    denom = max(total, 1)
+    return {
+        k: {"count": v, "pct": round(100.0 * v / denom, 2)}
+        for k, v in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    }
+
+
+def write_generation_manifest(
+    *,
+    output_path: Path,
+    records: list[dict[str, Any]],
+    stats: dict[str, int],
+    model_name: str,
+    input_path: Path | None = None,
+    sampling_config: dict[str, Any] | None = None,
+) -> Path:
+    """Write reproducibility manifest alongside the output JSONL."""
+    expected_counts: Counter[str] = Counter()
+    for rec in records:
+        fam, _ = assign_opener_family(rec["id"], rec["workflow"])
+        expected_counts[fam] += 1
+
+    completed = _load_completed_records(output_path)
+    actual_counts: Counter[str] = Counter()
+    by_id = {r["id"]: r for r in records}
+    for rid, item in completed.items():
+        if rid in by_id:
+            tkind = classify_primary_trigger(by_id[rid]["workflow"])
+            actual_counts[
+                classify_actual_opener_family(
+                    str(item.get("detailed_request") or ""),
+                    trigger_kind=tkind,
+                )
+            ] += 1
+
+    manifest: dict[str, Any] = {
+        "git_commit_sha": _git_commit_sha(),
+        "source_path": str(input_path) if input_path else None,
+        "source_sha256": _sha256_file(input_path),
+        "output_path": str(output_path),
+        "model_id": model_name,
+        "vllm_version": _package_version("vllm"),
+        "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+        "sampling_params": sampling_config or {},
+        "gpu_info": _detect_gpu_info(),
+        "counts": stats,
+        "expected_opener_distribution": _distribution_dict(
+            expected_counts, len(records)
+        ),
+        "actual_opener_distribution": _distribution_dict(
+            actual_counts, sum(actual_counts.values())
+        ),
+    }
+    manifest_path = output_path.with_name("generation_manifest.json")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return manifest_path
+
+
 def process_records(
     records: list[dict[str, Any]],
     generate_fn: GenerateBatchFn,
@@ -2357,16 +3426,18 @@ def process_records(
     model_name: str,
     chunk_size: int = 250,
     max_retries: int = 2,
+    input_path: Path | None = None,
+    sampling_config: dict[str, Any] | None = None,
 ) -> dict[str, int]:
-    """Run resumable chunked generation + validation + retry loop."""
+    """Run resumable chunked generation + validation + retry loop + manifest."""
+    _guard_output_path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     failed_path = _failed_csv_path(output_path)
 
-    completed_ids = _load_completed_ids(output_path)
+    completed_ids = set(_load_completed_records(output_path).keys())
     pending = [rec for rec in records if rec["id"] not in completed_ids]
     pending_ids = {rec["id"] for rec in pending}
 
-    # Prune stale failures for IDs already in --output or about to be retried now.
     failed_by_id = _load_existing_failures(failed_path, completed_ids | pending_ids)
     _write_failures_csv(failed_path, failed_by_id)
 
@@ -2378,7 +3449,6 @@ def process_records(
     with output_path.open("a", encoding="utf-8", newline="\n") as out_f:
         for start in range(0, len(pending), max(chunk_size, 1)):
             chunk = pending[start : start + max(chunk_size, 1)]
-            # Track active items still needing generation: (record, retry_hint).
             active: list[tuple[dict[str, Any], str | None]] = [
                 (rec, None) for rec in chunk
             ]
@@ -2404,6 +3474,9 @@ def process_records(
                     errors: list[str] = []
                     coverage = 0.0
                     parsed: Any = None
+                    expected_opener, _ = assign_opener_family(
+                        rec["id"], rec["workflow"]
+                    )
 
                     if res.finish_reason == "length":
                         errors.append(
@@ -2419,7 +3492,11 @@ def process_records(
                                 f"invalid_json({exc.msg}): return strictly valid JSON"
                             )
                         else:
-                            errors, coverage = validate_nl_pair(parsed, rec["workflow"])
+                            errors, coverage = validate_nl_pair(
+                                parsed,
+                                rec["workflow"],
+                                expected_opener=expected_opener,
+                            )
 
                     if not errors and isinstance(parsed, dict):
                         chunk_passed.append(
@@ -2452,7 +3529,6 @@ def process_records(
                         )
                 active = next_active
 
-            # Flush passing records and clean failure CSV after each chunk.
             for item in chunk_passed:
                 out_f.write(_serialize_jsonl_line(item))
             out_f.flush()
@@ -2464,30 +3540,46 @@ def process_records(
             succeeded += len(chunk_passed)
             failed += len(chunk_failed)
 
-    return {
+    stats = {
         "total_selected": len(records),
         "skipped_existing": skipped,
         "succeeded": succeeded,
         "failed": failed,
         "total_retries": total_retries,
     }
+    write_generation_manifest(
+        output_path=output_path,
+        records=records,
+        stats=stats,
+        model_name=model_name,
+        input_path=input_path,
+        sampling_config=sampling_config,
+    )
+    return stats
 
 
 def _build_structured_decoding_kwargs(
     sampling_params_cls: Any,
     vllm_sampling_module: Any,
 ) -> dict[str, Any]:
-    """Build vLLM version-compatible structured JSON decoding kwargs."""
-    sig = inspect.signature(sampling_params_cls.__init__)
-    params = sig.parameters
-
+    """Probe vLLM SamplingParams via try/except (msgspec.Struct-safe for 0.34.0+)."""
     structured_cls = getattr(vllm_sampling_module, "StructuredOutputsParams", None)
-    if structured_cls is not None and "structured_outputs" in params:
-        return {"structured_outputs": structured_cls(json=NL_PAIR_JSON_SCHEMA)}
+    if structured_cls is not None:
+        try:
+            so_obj = structured_cls(json=NL_PAIR_JSON_SCHEMA)
+            sampling_params_cls(structured_outputs=so_obj)
+            return {"structured_outputs": so_obj}
+        except TypeError:
+            pass
 
     guided_cls = getattr(vllm_sampling_module, "GuidedDecodingParams", None)
-    if guided_cls is not None and "guided_decoding" in params:
-        return {"guided_decoding": guided_cls(json=NL_PAIR_JSON_SCHEMA)}
+    if guided_cls is not None:
+        try:
+            gd_obj = guided_cls(json=NL_PAIR_JSON_SCHEMA)
+            sampling_params_cls(guided_decoding=gd_obj)
+            return {"guided_decoding": gd_obj}
+        except TypeError:
+            pass
 
     raise RuntimeError(
         "Installed vLLM SamplingParams supports neither structured_outputs "
@@ -2607,7 +3699,6 @@ def _pick_sample_records(
     used_ids: set[str] = set()
     by_id = {r["id"]: r for r in records}
 
-    # 1. Simple workflow (3-5 nodes, linear)
     for rec in records:
         wf = rec["workflow"]
         if 3 <= len(wf["nodes"]) <= 5 and not graph_metrics(wf)["branching"]:
@@ -2615,7 +3706,6 @@ def _pick_sample_records(
             used_ids.add(rec["id"])
             break
 
-    # 2. Branching workflow (If + Switch preferred, readable 8-15 nodes)
     for rec in records:
         if rec["id"] in used_ids:
             continue
@@ -2634,7 +3724,6 @@ def _pick_sample_records(
                 used_ids.add(rec["id"])
                 break
 
-    # 3. wf-00001 (AI onboarding agent)
     if "wf-00001" in by_id and "wf-00001" not in used_ids:
         chosen.append(("AI onboarding workflow (wf-00001)", by_id["wf-00001"]))
         used_ids.add("wf-00001")
@@ -2670,18 +3759,23 @@ def run_dry_run(
     *,
     malformed_lines: int = 0,
     stratified_report: dict[str, Any] | None = None,
+    show_ids: list[str] | None = None,
+    all_records_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """CPU-only dry run: build digests and prompts, print stats and 3 sample prompts."""
+    """CPU-only dry run: build digests and prompts, print stats and sample prompts."""
     t0 = time.perf_counter()
     digest_chars: list[int] = []
     user_chars: list[int] = []
     total_chars: list[int] = []
+    expected_openers: Counter[str] = Counter()
     over_cap = 0
 
     for rec in records:
         digest = build_workflow_digest(rec["workflow"])
         if len(digest) > MAX_DIGEST_CHARS:
             over_cap += 1
+        fam, _ = assign_opener_family(rec["id"], rec["workflow"])
+        expected_openers[fam] += 1
         msgs = build_generation_messages(rec)
         u_len = len(msgs[1]["content"])
         s_len = len(msgs[0]["content"])
@@ -2708,6 +3802,9 @@ def run_dry_run(
         "user_prompt_est_tokens_chars_div_4": _est_token_percentiles(u_pct),
         "total_prompt_chars": t_pct,
         "total_prompt_est_tokens_chars_div_4": _est_token_percentiles(t_pct),
+        "expected_opener_distribution": _distribution_dict(
+            expected_openers, len(records)
+        ),
     }
 
     if stratified_report is not None:
@@ -2717,19 +3814,43 @@ def run_dry_run(
     print("=== Dry-Run Summary (token counts are estimates: chars / 4) ===")
     print(json.dumps(summary, indent=2))
 
-    samples = _pick_sample_records(records)
-    print("\n=== 3 Rendered User Prompts ===")
-    for label, rec in samples:
-        msgs = build_generation_messages(rec)
-        print(f"\n--- {label} [{rec['id']}] ---")
-        print(msgs[1]["content"])
+    if show_ids:
+        lookup = all_records_by_id or {r["id"]: r for r in records}
+        print("\n=== Static System Prompt (shown once) ===")
+        print(SYSTEM_PROMPT)
+        print(f"\n=== Detailed Inspection for {len(show_ids)} Requested IDs ===")
+        for rid in show_ids:
+            rec = lookup.get(rid)
+            if rec is None:
+                print(f"\n--- [{rid}] NOT FOUND IN INPUT ---")
+                continue
+            ov_ctx = _format_overview_context(rec.get("overview"))
+            fam, instr = assign_opener_family(rec["id"], rec["workflow"])
+            digest = build_workflow_digest(rec["workflow"])
+            msgs = build_generation_messages(rec)
+            print(f"\n==================== {rid} ====================")
+            print(f"Assigned opener family: {fam} ({instr})")
+            print(f"Digest length: {len(digest)} chars")
+            print("\n[Overview Context]")
+            print(ov_ctx)
+            print("\n[Graph Digest]")
+            print(digest)
+            print("\n[Full User Prompt]")
+            print(msgs[1]["content"])
+    else:
+        samples = _pick_sample_records(records)
+        print("\n=== 3 Rendered User Prompts ===")
+        for label, rec in samples:
+            msgs = build_generation_messages(rec)
+            print(f"\n--- {label} [{rec['id']}] ---")
+            print(msgs[1]["content"])
 
     return summary
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build graph-grounded dual-granularity NL-workflow pairs."
+        description="Build graph-grounded dual-granularity NL-workflow pairs (v2)."
     )
     parser.add_argument(
         "--input",
@@ -2739,12 +3860,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("data/processed/phase2/nl_pairs.jsonl"),
+        default=DEFAULT_OUTPUT_PATH,
     )
     parser.add_argument("--model", type=str, default=DEFAULT_MODEL)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--stratified", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--ids-file", type=Path, default=None)
+    parser.add_argument(
+        "--pin-ids",
+        type=str,
+        default=None,
+        help="Comma-separated workflow IDs to pin in --stratified selection.",
+    )
+    parser.add_argument(
+        "--show-ids",
+        type=str,
+        default=None,
+        help="Comma-separated workflow IDs to inspect in detail during --dry-run.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--chunk-size", type=int, default=250)
     parser.add_argument("--max-retries", type=int, default=2)
@@ -2760,7 +3894,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
-    records, malformed = load_clean_workflows(args.input)
+    all_records, malformed = load_clean_workflows(args.input)
+    all_by_id = {r["id"]: r for r in all_records}
+    records = all_records
+
+    if args.ids_file is not None:
+        wanted = load_ids_file(args.ids_file)
+        records = [all_by_id[rid] for rid in wanted if rid in all_by_id]
+        missing = [rid for rid in wanted if rid not in all_by_id]
+        if missing:
+            print(
+                f"[warn] {len(missing)} IDs from {args.ids_file} not found in input",
+                file=sys.stderr,
+            )
+
+    pinned_ids = (
+        tuple(_parse_id_list(args.pin_ids))
+        if args.pin_ids is not None
+        else PINNED_PILOT_IDS
+    )
+    show_ids = _parse_id_list(args.show_ids)
+
     stratified_report: dict[str, Any] | None = None
     if args.stratified:
         limit = args.limit if args.limit is not None else len(records)
@@ -2768,7 +3922,7 @@ def main(argv: list[str] | None = None) -> int:
             records,
             limit,
             seed=args.seed,
-            pinned_ids=PINNED_PILOT_IDS,
+            pinned_ids=pinned_ids,
         )
     elif args.limit is not None:
         records = records[: max(args.limit, 0)]
@@ -2778,12 +3932,26 @@ def main(argv: list[str] | None = None) -> int:
             records,
             malformed_lines=malformed,
             stratified_report=stratified_report,
+            show_ids=show_ids or None,
+            all_records_by_id=all_by_id,
         )
         return 0
 
+    _guard_output_path(args.output)
     if stratified_report is not None:
         print(_format_bucket_table(stratified_report))
 
+    sampling_cfg = {
+        "max_model_len": args.max_model_len,
+        "max_output_tokens": args.max_output_tokens,
+        "temperature_schedule": "0.25 + 0.15 * attempt (cap 0.55)",
+        "top_p": 0.9,
+        "chunk_size": args.chunk_size,
+        "max_retries": args.max_retries,
+        "gpu_memory_utilization": args.gpu_memory_utilization,
+        "quantization": args.quantization,
+        "tensor_parallel_size": args.tensor_parallel_size,
+    }
     generate_fn = create_vllm_generator(
         model=args.model,
         max_model_len=args.max_model_len,
@@ -2799,9 +3967,20 @@ def main(argv: list[str] | None = None) -> int:
         model_name=args.model,
         chunk_size=args.chunk_size,
         max_retries=args.max_retries,
+        input_path=args.input,
+        sampling_config=sampling_cfg,
     )
     print(json.dumps(stats, sort_keys=True))
     return 0
+
+
+def is_valid_coverage(val: Any) -> bool:
+    """Return True if val is a finite number in [0.0, 1.0]."""
+    return (
+        type(val) in (int, float)
+        and math.isfinite(float(val))
+        and 0.0 <= float(val) <= 1.0
+    )
 
 
 if __name__ == "__main__":
