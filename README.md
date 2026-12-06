@@ -24,7 +24,7 @@ LexaFlow-Builder/
 │   └── pairs_v2/                 # Canonical Step 3 v2 outputs (nl_pairs.jsonl, nl_pairs_failed.csv)
 ├── docs/                         # Architecture & dataset documentation
 ├── notebooks/
-│   └── step3_nl_pairs_colab.ipynb
+│   └── LexaflowV2.ipynb
 ├── reports/
 │   ├── Dataset/dataset.md
 │   └── step3_v2/                 # Tracked Step 3 v2 manifest & audit reports
@@ -84,7 +84,7 @@ python -m venv .venv
   --dry-run
 ```
 
-**Batch GPU generation (Colab Pro A100 / L4 via offline vLLM; see [step3_nl_pairs_colab.ipynb](notebooks/step3_nl_pairs_colab.ipynb)):**
+**Batch GPU generation (Colab Pro A100 / L4 via offline vLLM; see [LexaflowV2.ipynb](notebooks/LexaflowV2.ipynb)):**
 
 ```bash
 python -m builder.nl_pairs \
