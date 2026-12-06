@@ -1,4 +1,4 @@
-from builder.preparation.overview_extraction import extract_overview_text
+from builder.overview_extraction import extract_overview_text
 
 
 def test_extracts_only_high_level_overview():

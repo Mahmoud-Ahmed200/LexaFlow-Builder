@@ -161,9 +161,9 @@ def test_overview_extraction_priority_and_nl_generator_compatibility(tmp_path):
     ov = extract_overview(raw, wf_path)
     assert ov["source_type"] == "readme" and ov["overview"] == "Syncs leads to CRM."
 
-    from builder.nl_request_generator import build_prompt
+    from builder.nl_pairs import build_generation_messages
 
-    msgs = build_prompt(ov)
+    msgs = build_generation_messages({"overview": ov, "workflow": clean_workflow(raw)})
     assert len(msgs) == 2 and "Syncs leads to CRM." in msgs[1]["content"]
 
     (wf_dir / "readme-1.md").unlink()
