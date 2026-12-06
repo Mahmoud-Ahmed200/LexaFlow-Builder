@@ -11,13 +11,19 @@ __pycache__/
 htmlcov/
 /build/
 /dist/
+.ipynb_checkpoints/
 
 # Local credentials
 .env
 .env.*
 !.env.example
 
-# Scratch work and archives
+# Logs, scratch work, and archives
+*.log
+*.tmp
+*.bak
+output.txt
+gpt.md
 /tmp/
 /work/
 /outputs/
@@ -28,17 +34,19 @@ htmlcov/
 *.7z
 *.rar
 
-# Keep all raw and processed datasets local (never track generated artifacts)
+# Keep all local datasets ignored except data/README.md
+/data/*
+!/data/README.md
 /data/raw/
 /data/processed/
-/data/**
-!/data/raw/.gitkeep
+/data/pairs/
+/data/pairs_v2/
 workflows/
+
+# Stale scratch reports (track milestone reports under reports/ and notebooks/)
+reports/raw-before-new.jsonl
+reports/verification-new.json
 
 # OS-generated files
 .DS_Store
 Thumbs.db
-############
-
-reports/raw-before-new.jsonl
-reports/verification-new.json

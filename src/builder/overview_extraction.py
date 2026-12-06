@@ -11,7 +11,7 @@ and reproduction instructions are intentionally excluded.
 
 Usage:
     python -m builder.overview_extraction /path/to/readme.md
-    python -m builder.overview_extraction /path/to/workflow-folder --output overview.jsonl
+    python -m builder.overview_extraction /path/to/folder --output overview.jsonl
     python -m builder.overview_extraction /path/to/dataset --output overview.jsonl
 """
 
@@ -21,10 +21,9 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Iterable
-
 
 # ---------------------------------------------------------------------
 # Markdown patterns

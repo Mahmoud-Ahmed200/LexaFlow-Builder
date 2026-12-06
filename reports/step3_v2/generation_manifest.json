@@ -1,0 +1,137 @@
+{
+  "git_commit_sha": "c710290a05dc8aaa26e300783707692f9e1129ac",
+  "source_path": "/content/drive/MyDrive/LexaFlow/data/input/clean_workflows.jsonl",
+  "source_sha256": "6fabf132af3da31975552e1fd2b197293b4a365d06ab880f3bebb6edd469f8b0",
+  "output_path": "/content/drive/MyDrive/LexaFlow/data/output/nl_pairs.jsonl",
+  "model_id": "Qwen/Qwen3-14B",
+  "vllm_version": "0.34.0",
+  "prompt_sha256": "0dbabed5ae8e8535a4635f204b3bf4e417d37364e3d789718b021d6f51f4fe32",
+  "sampling_params": {
+    "max_model_len": 4096,
+    "max_output_tokens": 512,
+    "temperature_schedule": "0.25 + 0.15 * attempt (cap 0.55)",
+    "top_p": 0.9,
+    "chunk_size": 250,
+    "max_retries": 2,
+    "gpu_memory_utilization": 0.9,
+    "quantization": null,
+    "tensor_parallel_size": 1
+  },
+  "gpu_info": {
+    "count": 1,
+    "devices": [
+      "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+    ]
+  },
+  "counts": {
+    "total_selected": 9971,
+    "skipped_existing": 0,
+    "succeeded": 9785,
+    "failed": 186,
+    "total_retries": 785
+  },
+  "expected_opener_distribution": {
+    "i_need": {
+      "count": 1735,
+      "pct": 17.4
+    },
+    "create": {
+      "count": 1674,
+      "pct": 16.79
+    },
+    "set_up": {
+      "count": 1673,
+      "pct": 16.78
+    },
+    "build": {
+      "count": 1672,
+      "pct": 16.77
+    },
+    "automatically": {
+      "count": 1205,
+      "pct": 12.09
+    },
+    "schedule_first": {
+      "count": 530,
+      "pct": 5.32
+    },
+    "event_first": {
+      "count": 434,
+      "pct": 4.35
+    },
+    "manual_first": {
+      "count": 306,
+      "pct": 3.07
+    },
+    "design": {
+      "count": 260,
+      "pct": 2.61
+    },
+    "webhook_first": {
+      "count": 259,
+      "pct": 2.6
+    },
+    "chat_first": {
+      "count": 102,
+      "pct": 1.02
+    },
+    "mcp_first": {
+      "count": 63,
+      "pct": 0.63
+    },
+    "expose": {
+      "count": 58,
+      "pct": 0.58
+    }
+  },
+  "actual_opener_distribution": {
+    "i_need": {
+      "count": 1711,
+      "pct": 17.49
+    },
+    "set_up": {
+      "count": 1642,
+      "pct": 16.78
+    },
+    "build": {
+      "count": 1636,
+      "pct": 16.72
+    },
+    "create": {
+      "count": 1635,
+      "pct": 16.71
+    },
+    "automatically": {
+      "count": 1191,
+      "pct": 12.17
+    },
+    "schedule_first": {
+      "count": 523,
+      "pct": 5.34
+    },
+    "event_first": {
+      "count": 428,
+      "pct": 4.37
+    },
+    "manual_first": {
+      "count": 297,
+      "pct": 3.04
+    },
+    "webhook_first": {
+      "count": 255,
+      "pct": 2.61
+    },
+    "design": {
+      "count": 251,
+      "pct": 2.57
+    },
+    "mcp_first": {
+      "count": 115,
+      "pct": 1.18
+    },
+    "chat_first": {
+      "count": 101,
+      "pct": 1.03
+    }
+  }
+}
