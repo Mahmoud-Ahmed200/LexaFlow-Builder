@@ -40,7 +40,8 @@ gpt.md
 /data/raw/
 /data/processed/
 /data/pairs/
-/data/pairs_v2/
+/data/pre_split/
+/data/splits/
 workflows/
 
 # Stale scratch reports (track milestone reports under reports/ and notebooks/)

@@ -1,0 +1,1320 @@
+[
+  {
+    "sample_index": 1,
+    "id": "wf-04912",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests preserve form submission → GST Insights POST → reformatting → Google Docs update. Coverage 0.0 does not reflect this visible service alignment. Parameter content is outside this static review. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw form → GST HTTP → Reformat → Google Docs connections verified; Google Docs operation=update; GST URL host matches the requested provider."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 2,
+    "id": "wf-09913",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "minor_wording",
+    "notes": "Both requests correctly describe an MCP server exposing ProfitWell metrics/settings tools. The detailed phrase \"on a dedicated webhook path\" is unnecessary transport wording and could confuse an MCP tool server with an ordinary webhook; the saved digest does not specify transport.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "MCP trigger parameters.path=profitwell-tool-mcp; tools are profitWellTool metrics/default and resource=company."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 3,
+    "id": "wf-08305",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests agree with the new-product event and the ordered Slack, Gmail, and Google Sheets actions. No direct contradiction with the saved digest. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw WooCommerce event=product.created and sequential formatting → Slack → Gmail → Sheets edges verified; Sheets operation=append."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 4,
+    "id": "wf-09208",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts match POST intake → mapping → transformation → JSON response. The digest does not expose transformation-code internals; no contrary behavior is visible. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw webhook httpMethod=POST,responseMode=responseNode; transform code reads webhook body/config; responder respondWith=json; four-node sequence verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 5,
+    "id": "wf-08126",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts describe daily GitHub release checking and Slack only on the recent-release branch. The saved condition is abbreviated, so the exact 24-hour threshold was not independently verified. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw If compares published_at.toDateTime() after DateTime.utc().minus(1, days); daily rule and true-only Slack connection verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 6,
+    "id": "wf-05461",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts consistently request POST text input, OpenAI audio generation, and a binary webhook response. The visible audio resource and response path support the stated flow. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw webhook POST/responseNode → OpenAI resource=audio → respondToWebhook respondWith=binary; all connections verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 7,
+    "id": "wf-08166",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve daily 08:00, Holded invoice retrieval, report building, and Slack delivery. No timezone is invented. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw daily triggerAtHour=8; Holded resource=invoice,operation=getAll; report code preview aggregates totals; sequential Slack delivery verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 8,
+    "id": "wf-06993",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve form submission, validation, field editing, MongoDB insertion, and form completion. Specific validation/security rules are not visible in the digest and were not certified. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw phone-validation code preview, MongoDB operation=insert and form operation=completion checked; full sequential connections verified. Security guarantees of the complete validation code were not certified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 9,
+    "id": "wf-01893",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both describe daily Google Sheets invoice retrieval, reminder preparation, and conditional Gmail sending. The detailed no-invoices/no-email behavior matches the empty false branch. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw default daily interval, Sheets → reminder function → If → Gmail topology checked. Function preview explicitly mentions reminders before and after due dates; exact reminder policy was not fully audited."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 10,
+    "id": "wf-02977",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both agree on manual initiation, ConvertAPI POST conversion, and writing the result to disk, matching the visible sequence. File-conversion parameters are not shown. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manualTrigger → config → ConvertAPI /convert/docx/to/pdf → readWriteFile operation=write connections verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 11,
+    "id": "wf-07855",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve the recorded weekly 10:00 schedule, Apify POST, and Airtable create action. The detailed table ID matches the digest. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule field=weeks,triggerAtHour=10; Apify actor URL and Airtable operation=create; full sequence verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 12,
+    "id": "wf-00240",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both describe an MCP server exposing Gmail actions; the detailed text covers get, reply, sendAndWait, and send. HTTP transport and AI-generated request content are not independently verified by the digest, but neither contradicts its tool-server structure.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "MCP_GMAIL has path=/mcp/:tool/gmail; Gmail tools expose get, reply, sendAndWait, and send/default operations."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 13,
+    "id": "wf-08596",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve manual execution → Google Drive download → Mistral summarization → Gmail. File-type, email-style, and timestamp details are outside the saved digest; no direct contradiction is visible. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manualTrigger, Drive download, Mistral language-model attachment, summarization chain, and Gmail sequence verified. Full file-format handling was not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 14,
+    "id": "wf-05164",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual agent prompt explicitly permits inventing a plausible hiring role and has no research tool, while detailed promises timely factual company hiring/funding research. The raw target therefore does not support the claimed real-time research capability. Quarantine or revisit the target/intent together; no narrow text patch is proposed.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Research Company Context prompt explicitly instructs the model to make up a plausible hiring role if it cannot find one; there is no attached research tool.",
+      "Octave runtimeContextStep1 says they are hiring a role from that agent output; the Anthropic model selector is a placeholder."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 15,
+    "id": "wf-00477",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both describe form input → competitor-keyword POST → reformatting → Google Sheets append. The RapidAPI provider is not printed in this digest, so it remains unverified rather than a demonstrated contradiction. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw competitor-keyword RapidAPI URL, reformat code returning domainOrganicSearchKeywords, Sheets append, and all four connections checked."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 16,
+    "id": "wf-08275",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both retain every-minute LeadResponder GET → reply preparation → POST. Yelp and conversation-ID details are not independently exposed in the digest; no contrary flow is visible. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule every one minute; LeadResponder /yelp/leads/new and /yelp/message/reply URLs; code constructs conversation_id and predefined message; sequential connections checked."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 17,
+    "id": "wf-06037",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both retain daily 10:00, Google Sheets extraction, SSH provisioning, Sheets append, and Gmail. The node display name says Google Sheets Trigger but the actual saved type/schedule are correctly treated as scheduled execution. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw trigger is scheduleTrigger at hour10, followed by Sheets → SSH → Sheets append → Gmail. SSH command body was not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 18,
+    "id": "wf-04630",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both agree with daily 09:00, Bright Data POST scraping, price/title extraction, and Google Sheets append. Direct raw-source pass verified the listed primary parameters and complete connection list; opaque code internals and runtime behavior remain outside this check.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw triggerAtHour=9; Bright Data /request URL, extraction-code preview and Sheets append; sequential connections verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 19,
+    "id": "wf-03971",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "confirmed_contradiction",
+    "notes": "Both texts say manual initiation, but the saved trigger is executeWorkflowTrigger named \"When Executed by Parent\". The digest itself labels this family manual, which likely explains the error; it is a parent-invoked subworkflow. \"OpenRouter - Writer\" is a node label, not a verified underlying model identifier.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Manually trigger a workflow that uses OpenRouter's Writer model to draft or revise a technical article, passing in the pipeline state, and returns the draft and word count.",
+        "new": "Trigger a workflow from its parent workflow that uses OpenRouter's Writer model to draft or revise a technical article, passing in the pipeline state, and returns the draft and word count."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Manually trigger a workflow that uses OpenRouter's Writer model to draft or revise a technical article. The workflow receives the full pipeline state, including the brief, research, previous draft, reviewer feedback, and revision count. The Writer Agent, using the OpenRouter - Writer model, generates a 400-word draft or revises the previous draft based on the reviewer's feedback. After the draft is generated, the workflow parses the output to extract the draft and word count, then merges this information with the original trigger input to return the updated state with the current draft and word count.",
+        "new": "Trigger a workflow from its parent workflow that uses OpenRouter's Writer model to draft or revise a technical article. The workflow receives the full pipeline state, including the brief, research, previous draft, reviewer feedback, and revision count. The Writer Agent, using the OpenRouter - Writer model, generates a 400-word draft or revises the previous draft based on the reviewer's feedback. After the draft is generated, the workflow parses the output to extract the draft and word count, then merges this information with the original trigger input to return the updated state with the current draft and word count."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Trigger type=n8n-nodes-base.executeWorkflowTrigger, inputSource=passthrough, name=When Executed by Parent.",
+      "Connection runs parent trigger → Writer Agent → Parse Writer Output; OpenRouter model node attaches as the language model."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 20,
+    "id": "wf-09602",
+    "section": "representative",
+    "tier": "simple",
+    "review_status": "minor_wording",
+    "notes": "Core flow, manual trigger, GPT-4.1-mini, and Google Sheets output agree. The detailed claim \"without API scraping costs\" is an unnecessary cost promise that the digest cannot establish.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "HTTP Request url=https://medium.com; processing modelId.value=gpt-4.1-mini. The source contains no dedicated scraping-provider HTTP call."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 21,
+    "id": "wf-04273",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Manual Google Drive/PDF Vector citation processing, optional DOI paper fetching, merged report generation, and binary-file save align in both texts. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual/Drive download → PDF Vector document:extract; doisToFetch isNotEmpty true path fetches academic papers, false bypasses to report; both paths end in writeBinaryFile."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 22,
+    "id": "wf-01555",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed text adds booking confirmation to Detect Incoming Call, whose displayed path only selects trip data and returns organizer information. Booking confirmation belongs to the separate Capture Voice Input → upsert → Send Booking Confirmation path. Asia/Kolkata is omitted, although no clock-time schedule is described.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Automatically detect new leads added to Google Sheets every minute, format the lead information, and initiate marketing outreach via the Voice API at api.vapi.ai. When an incoming call is received, validate trip details using a Postgres database, deliver organizer information, and confirm the booking. Capture voice input from calls, update booking records in Postgres, and send a booking confirmation. Additionally, when a call response is received, log the user input into Google Sheets and relay the response back to the system.",
+        "new": "Automatically detect new leads added to Google Sheets every minute, format the lead information, and initiate marketing outreach via the Voice API at api.vapi.ai. When an incoming call is received, validate trip details using a Postgres database and deliver organizer information. Capture voice input from calls, update booking records in Postgres, and send a booking confirmation. Additionally, when a call response is received, log the user input into Google Sheets and relay the response back to the system."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Detect Incoming Call → Validate Trip Details (Postgres select) → Deliver Organizer Info responds with available value.",
+      "Capture Voice Input → Update Booking Record (upsert) → Send Booking Confirmation responds with status value.",
+      "Workflow settings.timezone=Asia/Kolkata."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 23,
+    "id": "wf-05521",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve form submission, Gemini/Claude choice, script JSON parsing, and scene splitting. TTS/image generation is presented as downstream use of the output, not as an implemented call; no contradiction is assigned for that phrasing. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw form → budget code → switch Gemini/Claude branches; POST endpoints are Google generativelanguage and Anthropic; both merge at parser → splitOut. Code preview explicitly describes per-scene word budget."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 24,
+    "id": "wf-03335",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve YouTube input and the >=7 publishing versus review branch; detailed also explicitly describes webhook status responses and all three gemini-1.5-flash models. The published-branch Telegram notification is not mentioned, so this is not a completeness certification. The missing-response heuristic is not supported by the visible detailed text.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Success and review-needed respondToWebhook nodes both respondWith=json and are connected to the respective branches.",
+      "Notify via Telegram - Published is an explicit success-side post after logging; detailed omits it."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 25,
+    "id": "wf-07624",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual source and destination use the same spreadsheet document ID but different sheet tabs. Detailed incorrectly says the destination is \"a different Google Sheet\"; concise correctly says another tab. Provider and core flow were verified in raw parameters.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Manually trigger a workflow that reads keywords and target country codes from a Google Sheet, URL encodes the keywords, uses the Scrape.do API to fetch Google search results, extracts competitor data from the HTML response using custom code, and appends the extracted data back into another Google Sheet tab. The process starts with a manual trigger, reads the input data from a specific Google Sheet, encodes the keywords for safe URL use, sends a GET request to the Scrape.do API to retrieve search results, processes the HTML response to extract relevant competitor information, and then appends the results to a designated tab in a different Google Sheet. This automation helps digital marketers and SEO analysts monitor search rankings and competitor presence dynamically without manual effort.",
+        "new": "Manually trigger a workflow that reads keywords and target country codes from a Google Sheet, URL encodes the keywords, uses the Scrape.do API to fetch Google search results, extracts competitor data from the HTML response using custom code, and appends the extracted data back into another Google Sheet tab. The process starts with a manual trigger, reads the input data from a specific Google Sheet, encodes the keywords for safe URL use, sends a GET request to the Scrape.do API to retrieve search results, processes the HTML response to extract relevant competitor information, and then appends the results to a designated tab in the same Google Sheet. This automation helps digital marketers and SEO analysts monitor search rankings and competitor presence dynamically without manual effort."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Read and append Google Sheets nodes use identical documentId.value=1VXVbyqRPPHgO0tyoxpEajCyPX1DZdY3hRu_jCOdDriE.",
+      "Their sheetName values differ: gid=0 versus 1113333162; the destination is another tab in the same spreadsheet.",
+      "Actual HTTP URL uses api.scrape.do."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 26,
+    "id": "wf-03433",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Detailed text correctly separates chat-time Q&A from manual essay ingestion, preserving gpt-4o-mini, OpenAI embeddings, first-three limit, and Milvus. The concise opener compresses those two roles but does not establish a different flow. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw chat/manual triggers and all AI/retriever/embedding attachment edges checked. Model=gpt-4o-mini; manual path fetches paulgraham.com essays before Milvus insertion."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 27,
+    "id": "wf-05985",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The source trigger explicitly says executeWorkflowTrigger / When Executed by Another Workflow. The concise labels it manual and detailed says \"runs manually when executed by another workflow\". The remaining attachments-analysis → GPT-5.5 tool agent → Slack flow aligns, although probe_url is not named.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Run a manual workflow that triggers an AI agent to investigate CI/CD failures in Slack using GPT-5.5, Gitlab, Grafana, Slack, and k8s tools.",
+        "new": "Run a workflow invoked by another workflow that triggers an AI agent to investigate CI/CD failures in Slack using GPT-5.5, Gitlab, Grafana, Slack, and k8s tools."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Design an automation that runs manually when executed by another workflow. It should call an 'attachmentsAnalyzer' workflow, process its outputs, set variables, and then run an AI agent using the OpenAI GPT-5.5 model. The AI agent should use tools from Gitlab, Grafana, Slack, and k8s to investigate CI/CD failures reported in Slack. After the AI agent completes its analysis, the workflow should send a message back to Slack with the results. The automation should handle both successful and empty attachment outputs from the 'attachmentsAnalyzer' workflow and merge them before proceeding to the AI agent.",
+        "new": "Design an automation that runs when executed by another workflow. It should call an 'attachmentsAnalyzer' workflow, process its outputs, set variables, and then run an AI agent using the OpenAI GPT-5.5 model. The AI agent should use tools from Gitlab, Grafana, Slack, and k8s to investigate CI/CD failures reported in Slack. After the AI agent completes its analysis, the workflow should send a message back to Slack with the results. The automation should handle both successful and empty attachment outputs from the 'attachmentsAnalyzer' workflow and merge them before proceeding to the AI agent."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Trigger type=executeWorkflowTrigger, name=When Executed by Another Workflow.",
+      "attachmentsAnalyzer onError=continueErrorOutput; second output routes through empty-attachments fallback into Merge. Model value=gpt-5.5."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 28,
+    "id": "wf-00055",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Detailed text places AI extraction before merging the file information, while the saved graph merges the PDF extraction, uploaded file, and required-field branches before the AI Agent. It also promises parallel processing of multiple emails, which the displayed fan-outs do not establish.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that triggers daily at 08:00 to scan Gmail for unread emails labeled as receipts with attachments. For each email, download the attachment, upload it to Google Drive, extract structured receipt data using an AI agent powered by the OpenAI Chat Model (gpt-4) with a structured output parser, and merge the extracted data with the uploaded file information. Then, append the merged data to a Google Sheet and mark the email as read. The workflow should handle multiple emails in parallel, ensuring both the raw receipt files and structured data are saved for tax tracking and expense management.",
+        "new": "Set up an automation that triggers daily at 08:00 to scan Gmail for unread emails labeled as receipts with attachments. For each email, download the attachment, upload it to Google Drive, extract the invoice data, and collect the required fields. Merge these results before using an AI agent powered by the OpenAI Chat Model (gpt-4) with a structured output parser to produce structured receipt data. Then, append the structured data to a Google Sheet and mark the email as read, saving both the raw receipt files and structured data for tax tracking and expense management."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Merge Data mode=combine, combineBy=combineByPosition, numberInputs=3.",
+      "PDF extraction, Drive upload, and required-field nodes feed Merge Data, which feeds AI Agent; AI Agent fans out to Sheets append and Gmail markAsRead.",
+      "Model value=gpt-4; settings.executionOrder=v1."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 29,
+    "id": "wf-03800",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Both texts promise an emailed failure summary, but the complete displayed false branch ends at Fetch Docker Logs → Build Failure Report. Only the success branch reaches Combine Results → Prepare Summary Email → Dispatch Summary Email.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "When a form is submitted, fetch Hostinger VPS list, deploy Docker stack, check status, and email success or failure summary.",
+        "new": "When a form is submitted, fetch Hostinger VPS list, deploy Docker stack, check status, email a success summary, or build a failure report."
+      },
+      {
+        "field": "detailed_request",
+        "old": "When a new form is submitted, fetch the list of available Hostinger VPS instances, generate options for selection, display a form for the user to choose a target VPS and provide deployment metadata, set the selected VPS details, create deployment items, initiate the Docker deployment on Hostinger, extract the deployment action, wait 90 seconds, fetch the deployment status, parse the status, and check if the deployment was successful. If successful, retrieve the list of containers, format a success output, combine results, prepare a summary email, and dispatch it. If the deployment fails, fetch Docker logs and build a failure report to include in the summary email.",
+        "new": "When a new form is submitted, fetch the list of available Hostinger VPS instances, generate options for selection, display a form for the user to choose a target VPS and provide deployment metadata, set the selected VPS details, create deployment items, initiate the Docker deployment on Hostinger, extract the deployment action, wait 90 seconds, fetch the deployment status, parse the status, and check if the deployment was successful. If successful, retrieve the list of containers, format a success output, combine results, prepare a summary email, and dispatch it. If the deployment fails, fetch Docker logs and build a failure report."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Check Deployment Success compares finalState with success.",
+      "False path is Fetch Docker Logs → Build Failure Report; Build Failure Report has no outgoing connection.",
+      "Only the true path reaches Combine Results → Prepare Summary Email → Dispatch Summary Email."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 30,
+    "id": "wf-09000",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Detailed text distinguishes daily collection/new-review rating alerts from the weekly last-seven-days summary. The two requests are consistent with the recorded schedules and Google Sheets/Slack paths; Scrapio is not named explicitly. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw daily/weekly schedules verified; seven-day date filter and rating-route edges checked. Scrapio operation=reviews,resource=trustpilot; separate weekly Slack summary matches."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 31,
+    "id": "wf-01837",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both match failed-login intake, missing-identity Slack alert, single/multiple-attempt Jira and Slack branches, and common Notion logging. Exact time-window logic is not shown. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw webhook POST,lastNode mode; username/IP and multiple-attempt conditions verified; five-minute grouping code preview; all Jira/Slack/Notion branch connections checked."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 32,
+    "id": "wf-03437",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "Detailed ingestion and chat-agent roles align with Ollama/Llama3.2, Qdrant, and Postgres. The concise wording can imply Llama performs text extraction, while the digest uses extractFromFile; \"automation should run every minute\" should refer to Drive polling rather than the chat-response path.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Drive fileCreated/fileUpdated triggers each poll everyMinute; separate chatTrigger feeds the agent.",
+      "Extract Document Text is extractFromFile operation=text. Embeddings Ollama1 and chat model both specify llama3.2:latest."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 33,
+    "id": "wf-08564",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "The daily 02:00 cron and Stripe → duplicate analysis → Airtable → Slack sequence agree. The detailed request twice uses \"function node\", an implementation term despite the intended natural-user style; this is a wording issue, not a demonstrated semantic error. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw cron=0 2 * * *; Stripe customer:getAll, function preview implements Levenshtein distance; Airtable append and Slack chain verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 34,
+    "id": "wf-04555",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both follow manual Apify collection → two OpenRouter agents → Google Sheets → Slack. Exact audience filtering/recommendation instructions are not exposed in the saved digest. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual Apify → two agents → Sheets appendOrUpdate → Slack connections and OpenRouter model attachments checked. Agent prompts explicitly address recommendations for couples in their twenties; external video-understanding capability was not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 35,
+    "id": "wf-01507",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "Budget routing and all downstream services align. \"After all package recommendations are sent\" is ambiguous because the preceding text selects one package branch; \"after the selected recommendation is sent\" would better preserve that description.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Route by Budget has Basic/Standard/Premium rules and each selected output converges on one Gmail recommendation node."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 36,
+    "id": "wf-02687",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Raw chatTrigger confirms streaming mode, so that part is supported. Core agents/tools/logging align. However, both texts promise simultaneous branches and detailed guarantees logging cannot affect the response; saved executionOrder=v1 and a fan-out do not independently establish those runtime guarantees. Keep this as needs_target_review rather than certifying concurrency.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Chat Message Received options.responseMode=streaming, so the streaming claim is supported.",
+      "Chat trigger fans out to Research Assistant Agent and Tag Question Topic; workflow settings.executionOrder=v1.",
+      "Both models are gemini-3.1-flash-lite; no guarantee of concurrent branch execution or isolation from logging failures was established."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 37,
+    "id": "wf-09911",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Raw source is an unconfigured skeleton: every node has empty parameters. Display names list six PostBin operations but actual selectors are absent, so those operations cannot be certified from labels alone. Hold under the all-parameters-empty policy; cosmetic MCP/webhook wording is secondary.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "All seven nodes have empty parameters, including all six PostBin tools and MCP trigger. Connections attach all tools to the MCP host, but operation names exist only as display labels.",
+      "Settings.timezone=America/New_York; target held by all_parameters_empty policy."
+    ],
+    "held_by_static_policy": true,
+    "static_policy_reasons": [
+      "all_parameters_empty"
+    ]
+  },
+  {
+    "sample_index": 38,
+    "id": "wf-05745",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve Gmail polling, GPT-4o assessment, needsReply branching, GPT-4 Turbo generation, and draft creation rather than sending. Sender exclusion and HTML formatting are not exposed in this digest. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw models gpt-4o and gpt-4-turbo, needsReply true condition, every-minute Gmail polling, structured parser attachment, and final Gmail resource=draft verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 39,
+    "id": "wf-06054",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Raw Edit Image parameters confirm operation=information, not an image-modification operation. Actual connections show the other nine nodes are disconnected drafts, not missing editing actions. Detailed should say image information retrieval; target also contains a large base64 literal and needs independent eligibility/length handling.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Manually trigger a workflow that edits binary data fields and converts files, using form submissions and manual triggers to manipulate and process binary data. When triggered manually, the workflow should first edit specific fields of the binary data using the 'Edit Fields2' step, then convert the edited data into a binary file using the 'Convert to File2' step. Additionally, when a form submission is received, the workflow should process the binary data by first editing its fields using the 'Edit Fields1' step, then applying image editing operations using the 'Edit Image' step. The workflow should be designed to handle binary data input, manipulate its properties, and convert it into a usable file format as needed.",
+        "new": "Manually trigger a workflow that edits binary data fields and converts files, using form submissions and manual triggers to manipulate and process binary data. When triggered manually, the workflow should first edit specific fields of the binary data using the 'Edit Fields2' step, then convert the edited data into a binary file using the 'Convert to File2' step. Additionally, when a form submission is received, the workflow should process the binary data by first editing its fields using the 'Edit Fields1' step, then retrieving image information using the 'Edit Image' step. The workflow should be designed to handle binary data input, manipulate its properties, and convert it into a usable file format as needed."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Edit Image parameters.operation=information; no disabled flag.",
+      "Only two short connected paths exist in raw connections; extra AI/file nodes are disconnected drafts.",
+      "The manual conversion path includes a long base64 literal, so target length/eligibility also needs attention."
+    ],
+    "held_by_static_policy": true,
+    "static_policy_reasons": [
+      "triggerless_component_nodes"
+    ]
+  },
+  {
+    "sample_index": 40,
+    "id": "wf-06878",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "The >=8 warm-email versus <8 cold-email branches, GPT-4.1, Gmail, and Sheets logging align. The detailed closing promises \"real-time\" and \"immediately\" despite every-minute polling; avoid treating those words as a verified latency guarantee.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Google Sheets Trigger event=rowAdded, pollTimes.item.mode=everyMinute; both model selectors are gpt-4.1."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 41,
+    "id": "wf-03575",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Raw target confirms all Slack notification/approval steps and approval condition are disabled, while Shopify publication is enabled behind the bypass chain. Both texts promise a human approval gate and detailed promises timeout alerts, neither of which executes in this saved configuration. Do not treat restoring Shopify reachability as restoring the disabled approval gate.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Notify Timeout in Slack, Send Render to Slack for Approval, Request Approval in Slack, and Check Slack Approval all have disabled=true.",
+      "Request Approval operation=sendAndWait but is disabled; Publish Product to Shopify remains enabled with resource=product, operation=update.",
+      "Successful-render main output traverses the disabled chain into Shopify publication under the ordinary bypass semantics."
+    ],
+    "held_by_static_policy": true,
+    "static_policy_reasons": [
+      "disabled_digest_changed"
+    ]
+  },
+  {
+    "sample_index": 42,
+    "id": "wf-02546",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Raw target confirms executeWorkflowTrigger, not manualTrigger. Command strings directly interpolate filenames/contents and no sanitization gate is visible, so detailed also makes an unsupported assurance that arbitrary command execution is impossible. Proposed correction removes both claims without changing the target.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Create an automation that triggers via an MCP server to handle file system operations like reading, writing, and creating directories based on client requests. When executed by another workflow, it routes the request to the appropriate tool. The MCP server listens for incoming requests and directs them to either read or write files, or perform directory operations. The automation uses execute command tools to securely interact with the file system, ensuring no arbitrary command execution is allowed. It supports both manual execution and incoming MCP client requests, with branching logic to determine whether to read, write, or perform directory operations based on the received command.",
+        "new": "Create an automation that triggers via an MCP server to handle file system operations like reading, writing, and creating directories based on client requests. When executed by another workflow, it routes the request to the appropriate tool. The MCP server listens for incoming requests and directs them to either read or write files, or perform directory operations. The automation uses command tools to perform the requested file-system operations. It supports both invocation by another workflow and incoming MCP client requests, with branching logic to determine whether to read, write, or perform directory operations based on the received command."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Non-MCP trigger is executeWorkflowTrigger with workflowInputs, not manualTrigger.",
+      "executeCommand strings interpolate filenames/contents; there is no visible command-sanitization gate to support the NL guarantee against arbitrary command execution.",
+      "MCP exposes read/write tool workflows plus create/list/search directory tools; switch handles read/write only."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 43,
+    "id": "wf-01834",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve form-triggered Apify post/comment scraping, Supabase posts/comments insertion, and conditional reply splitting into replies. No direct conflict with the visible branch. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Apify/Supabase sequential connections verified; If1 tests commentsCount >0 before splitting replies. No execution of the scraping APIs was performed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 44,
+    "id": "wf-05890",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Detailed preserves daily IAM/MFA checks, active-key filtering, Slack warning, and Slack send-and-wait before deactivation. The concise omits the approval wait but does not contradict it; actual IAM request parameters are not shown. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw AWS URLs explicitly use ListMFADevices, ListAccessKeys, and UpdateAccessKey Status=Inactive. Empty-MFA and active-key filters, Slack sendAndWait, and warning branch connections verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 45,
+    "id": "wf-06473",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Main hourly Shopify/Sheets/Gmail/Slack flow aligns. Raw configuration has an errorTrigger branch but no settings.errorWorkflow assignment, so the promised automatic handling of failures in this same workflow is not established. Hold or clarify error-workflow configuration before retaining that guarantee; no runtime was executed.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule is hourly; Shopify getAll, Sheets append, Gmail and Slack alert paths checked. Separate errorTrigger → Slack exists.",
+      "Actual settings omit errorWorkflow; the claim that failures in this same workflow automatically invoke that error trigger is not established by the saved configuration."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 46,
+    "id": "wf-08262",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve 30-minute earthquake polling, duplicate-ID check, affected-employee LINE messages, and response/registration routing into Google Sheets. The exact intensity threshold is not fully exposed in the abbreviated condition. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule minutesInterval=30; affected-area condition requires scale >=40 and home/work prefecture match; LINE POST/update branches and duplicate-earthquake test verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 47,
+    "id": "wf-00947",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Generate Custom Pitch code rotates predefined pitch strings; detailed wrongly says this step generates a pitch using OpenAI. OpenAI gpt-4o only drafts copy later. Post-count updating is only on the product branch. These are narrow, target-backed description corrections.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers via a web form to generate and review social media posts for Facebook and Instagram using OpenAI, Google Sheets, and manual approval. When the form is submitted, the workflow checks if a custom pitch is selected. If so, it generates a pitch using OpenAI, otherwise, it selects the least-promoted product from Google Sheets. The workflow then converts image URLs and uses OpenAI to draft platform-specific copy. It pauses to send an approval form for review. If approved, it posts pitches to Facebook and products to Facebook and Instagram, updating the tracking sheet in Google Sheets with the post count. The workflow includes conditional branches for pitch vs. product, payload building, and platform-specific posting.",
+        "new": "Build a flow that triggers via a web form to generate and review social media posts for Facebook and Instagram using OpenAI, Google Sheets, and manual approval. When the form is submitted, the workflow checks if a custom pitch is selected. If so, it selects a predefined pitch, otherwise, it selects the least-promoted product from Google Sheets. The workflow then converts image URLs and uses OpenAI GPT-4o to draft platform-specific copy. It pauses to send an approval form for review. If approved, it posts pitches to Facebook and products to Facebook and Instagram, updating the tracking sheet in Google Sheets with the post count for product posts. The workflow includes conditional branches for pitch vs. product, payload building, and platform-specific posting."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Generate Custom Pitch code selects from three hardcoded pitch strings using current day modulo length; no OpenAI call occurs there.",
+      "AI Copywriter modelId.value=gpt-4o executes after Image URL Converter.",
+      "Pitch publication ends at FB - Post Pitch; only product publication reaches Increment Post Count."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 48,
+    "id": "wf-09267",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both align with GitHub opened-issue processing, Claude duplicate checking, duplicate linking/original-issue updates, and the nonduplicate labeling/repro-info branch. The exact Claude Sonnet 4.5 model is not exposed in this HTTP digest. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw GitHub repository:getIssues, duplicateOf-null check, Anthropic POST, issue edit/comment operations, and true/false branch connections verified. Exact model inside HTTP body was not independently certified in this pass."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 49,
+    "id": "wf-07806",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "The actual target is internally inconsistent: configured Reuters URL concerns Hezbollah but the agent prompt asks for Iran/Israel-war articles. Concise follows the URL topic, detailed is generic. The Bright Data provider is not identified by the saved MCP tool config. Clarify intended input/topic before making a topic correction; model and broad Gmail flow match.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Configured reuterURL is a Reuters article whose path concerns Hezbollah scaling back its arsenal.",
+      "Agent text instead requests latest articles about the Iran and Israel war; toolName=web_data_reuter_news and source does not identify the MCP service provider.",
+      "Both model values are gpt-4.1-mini."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 50,
+    "id": "wf-04450",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve Gmail attachment intake, Processing label, DocuPipe extraction, Drive upload, and extraction-complete processing into Sheets. Detailed describes the asynchronous completion in business terms; it does not require a literal Wait node. Direct raw-source review checked the listed selectors and complete connection list; API outcomes and opaque code behavior remain untested.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Gmail polling plus DocuPipe event=standardization.processed.success; uploadAndExtract/getResult, Google Drive upload, and the two separate connection chains verified."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 51,
+    "id": "wf-02173",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The concise request specifies GPT-4, whereas the saved model is gpt-4o-mini and the detailed request correctly names GPT-4o-mini. Schedule and NewsAPI → Sheets recipients → Gmail path otherwise align.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Create an automation that triggers every 10 minutes to fetch news headlines from NewsAPI, summarize them using GPT-4, and send personalized email digests to a Gmail list via Google Sheets.",
+        "new": "Create an automation that triggers every 10 minutes to fetch news headlines from NewsAPI, summarize them using GPT-4o-mini, and send personalized email digests to a Gmail list via Google Sheets."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Schedule is every 10 minutes; actual language-model value=gpt-4o-mini."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 52,
+    "id": "wf-05266",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve webhook POST, Calendly lookup and single-use link creation, Sheets logging, Slack notification, and the detailed JSON response. No direct conflict with the saved sequence. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw POST webhook uses responseNode; Calendly /users/me and /event_types precede POST /scheduling_links with max_event_count=1.",
+      "Event selection uses requested_event_type or the first returned event type; personalized URL adds recipient name/email; full chain ends Sheets append → Slack → JSON webhook response."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 53,
+    "id": "wf-02832",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Both requests describe gathering insights for the newly added YouTube channel, but the actual target fetches subscribers/recent video views for one hardcoded channel and combines them with the new row's email and update key. This is a concrete target/data-binding mismatch, not an omission in the concise request. Hold for target repair or intentional source clarification; no text-only correction is proposed. Actual primary parameters and all connections were checked; no runtime execution.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Get info about channel URL contains the fixed ID UC_x5XG1OV2P6uZZ5FSM9Ttw, not a reference to the new Sheets row.",
+      "Get Channel Stats uses the preceding fixed channel result, and Get Recent Video Views follows those video IDs. SerpAPI email lookup and the matching Channel ID for Sheets update instead use $('New Channel Added').item.json['Channel ID'].",
+      "Raw rowAdded polling is everyMinute; all nine nodes form the chain shown in the digest."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 54,
+    "id": "wf-02317",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve form-triggered retrieval, JSON file creation, Google Drive upload, workflow deletion, and Telegram confirmation. Mentioning n8n is a legitimate service requirement here because the workflow explicitly manages n8n workflows, rather than merely leaking an internal node type. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw form → n8n operation=get → JSON-to-file code → Google Drive upload → n8n operation=delete → Telegram connections verified.",
+      "The JSON file code serializes the retrieved workflow and creates a filename from its name; external API execution and credential setup were not tested."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 55,
+    "id": "wf-00728",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve manual Sheets input, Azure gpt-4o-mini analysis, invalid-response error logging, score calculation, and Score <50 training recommendations via Slack. The digest node display name conflicts with itself, but the explicit model value matches the requests. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual trigger, Azure model=gpt-4o-mini, and complete connections match the saved graph.",
+      "Validation compares text to the literal string 'undefined ' (trailing space); true proceeds to JSON parsing/weighted scoring, false appends an error row. Score<50 routes to the training Slack message.",
+      "The error branch exists but this check does not certify that all malformed AI responses are caught; JSON parser code can throw."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 56,
+    "id": "wf-08638",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve daily 09:05, Sheets configuration, Jenkins requests/HTML extraction, aggregation, Google Gemini analysis, and Gmail delivery. No explicit model identifier is invented. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Schedule Trigger interval has triggerAtHour=9 and triggerAtMinute=5; subsequent chain reads Sheets, requests Jenkins testReport HTML and depth=2 API data, aggregates for an attached Gemini model, then sends Gmail.",
+      "Provider is Gemini; no explicit model variant was present in the inspected model parameters."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 57,
+    "id": "wf-08998",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve manual Twitter POST/Reddit GET branches, merge and aggregation before gpt-4o analysis, Excel generation, and SharePoint upload. The low heuristic coverage does not indicate a visible service/flow contradiction. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual trigger fans out to an HTTP POST trend service and Reddit /r/artificial/hot, then merges both before the aggregation code and GPT-4o agent.",
+      "Excel node operation=toFile and SharePoint operation=upload follow the agent; Twitter service URL is a configuration placeholder, so provider integration was not runtime-validated."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 58,
+    "id": "wf-02547",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both describe the MCP-facing GitHub tool interface and the three getLatestIssues/getIssueComments/addIssueComment branches. The underlying parent-invoked tool-workflow implementation is not described as an incompatible manual trigger. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw executeWorkflowTrigger routes through the operation switch to GitHub issue list, issue-comment retrieval, and createComment branches.",
+      "An MCP trigger is attached to three toolWorkflow nodes; request wording describes this MCP interface and does not incorrectly claim manual initiation."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 59,
+    "id": "wf-06298",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Concise says to post social-media updates directly to Twitter, but the recorded Twitter operation is directMessage and the detailed request explicitly sends a direct message. These are different user-visible outcomes; the concise should say direct message. The sequential OpenRouter-agent/Sheets flow otherwise aligns.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Trigger a webhook to receive meal data, use AI agents to analyze menus, track costs, manage leftovers, log nutrition, and post social media updates directly to Twitter via Google Sheets.",
+        "new": "Trigger a webhook to receive meal data, use AI agents to analyze menus, track costs, manage leftovers, log nutrition, record results in Google Sheets, and send a Twitter direct message."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Create Direct Message has parameters.resource=directMessage and text=$json.output; it is the final action."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 60,
+    "id": "wf-08559",
+    "section": "representative",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "Raw target has one personalized Gmail action after each storage branch, addressed to the form email through that branch’s output. Detailed singular \"a personalized email\" after storage is ambiguous; clarify that each successful storage path sends an email. The concise already uses plural emails. No specific runtime success is certified.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Automatically fetch form submissions from an n8n form, extract and format the date and time from the 'submittedAt' field, and standardize the data fields. Then append the formatted data to a Google Sheet and create a new record in an Airtable table. After successfully storing the data, send a personalized email to the form submitter using Gmail. If there are any issues during the process, such as failed email delivery or data storage errors, the workflow should stop and not proceed further.",
+        "new": "Automatically fetch form submissions from an n8n form, extract and format the date and time from the 'submittedAt' field, and standardize the data fields. Then append the formatted data to a Google Sheet and create a new record in an Airtable table. Send a personalized email to the form submitter using Gmail after each successful storage operation. If there are any issues during the process, such as failed email delivery or data storage errors, the workflow should stop and not proceed further."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Format the Fields fans out to Google Sheets and Airtable; each has its own connected Gmail node.",
+      "Gmail sendTo=$json.fields.Email; Gmail1 sendTo=$json.Email; both are personalized messages to form-email fields.",
+      "No continueOnFail/onError overrides are present; workflow executionOrder=v1."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 61,
+    "id": "wf-09362",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve weekly HubSpot retrieval, revenue/domain processing, a CompanyEnrich call per loop item, and Sheets output. Detailed correctly names append-or-update rather than only append. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule interval field=weeks; HubSpot resource=company, operation=getAll; Filter Best code sorts annual revenue and selects a top subset.",
+      "Domain extraction feeds an item loop and POST https://api.companyenrich.com/companies/similar; split/field mapping precede Sheets appendOrUpdate and the loop back edge."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 62,
+    "id": "wf-06448",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Detailed preserves daily 09:00 plus webhook intake, hazardous-object branching, regional Apify loop, gpt-4o-mini analysis, and multi-channel output; it correctly lets the all-clear branch end without promising alerts. Webhook response is omitted, so full output coverage is not certified. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw schedule uses triggerAtHour=9 and POST webhook uses responseNode; both connect to Merge Triggers, then NASA asteroidNeoFeed and a hazardous_count>0 condition.",
+      "True branch loops regional Apify news, aggregates, calls gpt-4o-mini, formats charts/messages and fans out to Slack, Discord, email, Sheets, and JSON response; false ends at Create All-Clear Status.",
+      "Complete connections were checked; independent-trigger merge behavior and opaque analysis/chart code were not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 63,
+    "id": "wf-04146",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve form/job submission, 60-second polling, SUCCEEDED versus retry branching, result download/deduplication, and Notion creation. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw form starts POST https://app.scrapercity.com/api/v1/scrape/people-finder; Wait has amount=60 and unit=seconds; status condition equals SUCCEEDED.",
+      "True condition branch downloads, formats, deduplicates and creates Notion database pages; false returns to Loop Controller. Loop runtime semantics were not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 64,
+    "id": "wf-04385",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve the Renderio detection and split stages and their retry loops. Detailed names the initial five-second waits; it omits the ten-second retry interval but does not contradict it. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Renderio downloadAndProcessMedia → get status → initial-scene code → POST renderio.dev/api/v1/run-ffmpeg-command → get status → completion form connections verified.",
+      "Both status conditions exclude PROCESSING, QUEUED, and RUNNING; false branches return through waits with amount=10. Named five-second initial waits have omitted parameters and rely on node defaults, which were not independently validated."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 65,
+    "id": "wf-08285",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Both specify Helsinki time, but the actual workflow settings contain executionOrder/binaryMode only and the cron is 0 7 * * * with no timezone parameter. The server default is unavailable, so Helsinki is unsupported rather than a verified alternative timezone. Actual model is claude-sonnet-4-6; omitted noOps/error orphan do not establish an additional main action.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Every day at 07:00 Helsinki time, query Snowflake for low-stock items, group by supplier, generate reorder emails with Claude, convert to HTML, log to Google Docs if configured, and send via Outlook.",
+        "new": "Every day at 07:00, query Snowflake for low-stock items, group by supplier, generate reorder emails with Claude, convert to HTML, log to Google Docs if configured, and send via Outlook."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Every day at 07:00 Helsinki time, query Snowflake for inventory items below reorder thresholds. If low-stock items exist, group them by supplier and loop through each vendor. For each supplier, generate a professional reorder email using Claude, convert the email content to HTML, and check if a Google Docs audit trail is configured. If configured, log the activity to Google Docs. Then, send the reorder email via Microsoft Outlook. Continue this process for each supplier until all have been handled. If no low-stock items are found, the workflow exits cleanly without further action.",
+        "new": "Every day at 07:00, query Snowflake for inventory items below reorder thresholds. If low-stock items exist, group them by supplier and loop through each vendor. For each supplier, generate a professional reorder email using Claude, convert the email content to HTML, and check if a Google Docs audit trail is configured. If configured, log the activity to Google Docs. Then, send the reorder email via Microsoft Outlook. Continue this process for each supplier until all have been handled. If no low-stock items are found, the workflow exits cleanly without further action."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Schedule rule field=cronExpression, expression=0 7 * * *.",
+      "Workflow settings omit timezone; actual Claude model is claude-sonnet-4-6.",
+      "Skipped nodes are three noOps and a disconnected Send Error Alert, not a missing enabled main-path action."
+    ],
+    "held_by_static_policy": true,
+    "static_policy_reasons": [
+      "triggerless_component_nodes"
+    ]
+  },
+  {
+    "sample_index": 66,
+    "id": "wf-06963",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Concise says the timeline is built with AI and appends predictions. Actual Extract Timeline/Parse & Build Rows code extracts observed ad titles, dates and platform values and formats rows, whereas detailed correctly describes that deterministic path. No AI model node is present.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "I need an automation that runs weekly on Monday, reads competitor data from Google Sheets, searches ads on Facebook, Google, and LinkedIn using Adyntel, builds a timeline with AI, and appends predictions to a launch calendar in Google Sheets.",
+        "new": "I need an automation that runs weekly on Monday, reads competitor data from Google Sheets, searches ads on Facebook, Google, and LinkedIn using Adyntel, builds an ad-activity timeline, and appends the results to a launch calendar in Google Sheets."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Extract Timeline full code (4,679 characters) was inspected: it reads observed titles/dates/platforms, builds timeline_rows and a textual summary; no model/API call.",
+      "Parse & Build Rows emits observed campaign_start/campaign_end/is_active values; no predictive model.",
+      "Schedule field=weeks, triggerAtDay=[1]."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 67,
+    "id": "wf-01334",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve manual Brevo-template sending, Airtable interaction logging, the batch/wait loop, and the separate delivered/opened/clicked/fallback webhook updates. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual branch is Airtable search → item loop → sendInBlue sendTemplate → Airtable create interaction → Wait(amount=3) → loop.",
+      "Raw POST webhook branch searches the interaction and switches to delivered/opened/clicked Airtable updates; fallback searches and updates a company record. There is no separate calendar schedule trigger."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 68,
+    "id": "wf-00311",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual targets use gpt-4o-mini for both AI nodes, not GPT-4o. The second trigger is executeWorkflowTrigger, not manual. The condition is output.parameters.extract empty: true goes to noOp and false to Python, opposite the detailed claim that extraction failure invokes Python. Two omitted nodes are noOps; the conflicting condition/model claims are independently visible in raw parameters.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "When a user sends a chat message or a workflow is manually triggered, use GPT-4o to extract and verify restaurant orders, then log them to Google Sheets.",
+        "new": "When a user sends a chat message or a workflow is invoked by another workflow, use GPT-4o-mini to extract and verify restaurant orders, then log them to Google Sheets."
+      },
+      {
+        "field": "detailed_request",
+        "old": "When a user sends a chat message, use the AI Agent powered by GPT-4o to manage the conversation and extract order details. If the information is not extracted properly, run a Python script to refine the data. Then, split the order into individual items and append them to a Google Sheets document as a sales log. Additionally, when the Restaurant Chat workflow is manually triggered, use the Information Extractor with GPT-4o to extract structured order information. If the extraction fails, run a Python script to handle the error, split the order items, and log them to Google Sheets. The AI Agent uses memory of the last 5 conversations and can call other workflows as needed.",
+        "new": "When a user sends a chat message, use an AI Agent powered by GPT-4o-mini to manage the conversation, retain memory of the last five conversations, and call another workflow as needed. When invoked by another workflow, use the Information Extractor with GPT-4o-mini to extract structured order information. If the extracted data is empty, stop that branch. Otherwise, process the extracted data with Python, split the order into individual items, and append them to Google Sheets as a sales log."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Both attached OpenAI models specify gpt-4o-mini; executeWorkflowTrigger inputSource=passthrough.",
+      "If condition tests output.parameters.extract with operator array.empty. True goes to No Operation; false goes to Python Code → Loop Over Items.",
+      "The two filtered nodes are noOps. Agent tool references another workflow, so its resolved runtime behavior was not executed."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 69,
+    "id": "wf-09681",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve manual Sheets input, Apify scraping, GPT-4o image analysis followed by GPT-5 message generation, and saving messages to Sheets without claiming they are sent. Loop behavior aligns. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw manual trigger reads Sheets, loops Apify actor-task/dataset calls, fetches latest-post displayUrl, analyzes the image with gpt-4o, and drafts a DM with gpt-5.",
+      "The final action is Sheets appendOrUpdate followed by a loop back edge; no Instagram DM-send action appears, consistent with both texts promising saved drafts."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 70,
+    "id": "wf-03369",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Detailed names Gemini 2.5 Pro, following the display name, but actual modelName is models/gemini-3.1-pro-preview. Both GPT-4.1 steps and the every-24-hours/manual triggers otherwise match.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Create an automation that triggers manually or runs every 24 hours to read TikTok posts from a Google Sheet, fetch fresh analytics via the Upload Post API, update the sheet with views and likes, read accumulated agent skills from the sheet, use Gemini 2.5 Pro to create an optimized carousel strategy based on all past data and skills, generate four 9:16 images with text via fal.ai, use GPT-4.1 to write TikTok descriptions, publish the carousel to TikTok via Upload Post, log the new post to the sheet, and use GPT-4.1 to analyze all data and update the skill file in the sheet.",
+        "new": "Create an automation that triggers manually or runs every 24 hours to read TikTok posts from a Google Sheet, fetch fresh analytics via the Upload Post API, update the sheet with views and likes, read accumulated agent skills from the sheet, use Google Gemini gemini-3.1-pro-preview to create an optimized carousel strategy based on all past data and skills, generate four 9:16 images with text via fal.ai, use GPT-4.1 to write TikTok descriptions, publish the carousel to TikTok via Upload Post, log the new post to the sheet, and use GPT-4.1 to analyze all data and update the skill file in the sheet."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "Node named Gemini 2.5 Pro actually sets modelName=models/gemini-3.1-pro-preview.",
+      "Daily schedule is hoursInterval=24; both OpenAI modelId values are gpt-4.1."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 71,
+    "id": "wf-05959",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The saved digest is truncated, so the actual node resource/operation list was inspected. All six MCP service groups exist, including a separate Delete a message Gmail operation; the claimed message deletion is supported. No false contradiction is inferred from the abbreviated tool list.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Actual raw resource/operation inventory contains six MCP triggers and 33 attached tools.",
+      "Gmail has both draft:delete and a separate message delete operation; Docs/Slides/Drive/Sheets operations support the text despite digest truncation."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 72,
+    "id": "wf-03016",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve Gmail input, gpt-4o-mini script generation, voice1/other ElevenLabs branches inside the loop, audio-file merging/cleanup, and Gmail delivery. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Gmail pollTimes is everyMinute; dialogue model is gpt-4o-mini; condition checks for voice1: and branches to two distinct ElevenLabs text-to-speech URLs.",
+      "The loop completes into file writes, a concat-list code step, an ffmpeg concat command with temporary-file deletion, final file read, and Gmail send. Command text was inspected statically and never run."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 73,
+    "id": "wf-06188",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual If condition compares the original WhatsApp message type to audio. Detailed instead branches on whether the agent requires a response and says no-response sends confirmation. This changes the decision rule. Raw target confirms audio generation/upload/send on true and text send on false, with disabled memory as the sole filtered node.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers on incoming WhatsApp messages, splits the flow based on message type, uses OpenAI to transcribe audio messages, analyzes intent with an AI email agent, manages emails via Gmail tools, and sends confirmation or summary messages back via WhatsApp. When a message is received, split the flow into voice or text branches. For voice messages, transcribe them using OpenAI, then use the AI email agent to interpret the message, access contact data, and manage emails by creating drafts or sending emails via Gmail. For text messages, process them directly through the AI email agent. After processing, if the AI agent requires a response, generate it using OpenAI, format it, and send it back via WhatsApp. If no response is needed, send a confirmation message. Ensure all actions are performed using the specified tools and models.",
+        "new": "Build a flow that triggers on incoming WhatsApp messages, splits the flow based on message type, uses OpenAI to transcribe audio messages, analyzes intent with an AI email agent, manages emails via Gmail tools, and sends confirmation or summary messages back via WhatsApp. When a message is received, split the flow into voice or text branches. For voice messages, transcribe them using OpenAI, then use the AI email agent to interpret the message, access contact data, and manage emails by creating drafts or sending emails via Gmail. For text messages, process them directly through the AI email agent. After processing, if the original WhatsApp message was audio, generate an audio response using OpenAI, format and upload it, and send it through WhatsApp. Otherwise, send a text response through WhatsApp. Ensure all actions are performed using the specified tools and models."
+      }
+    ],
+    "target_checked": true,
+    "target_evidence": [
+      "If condition leftValue references WhatsApp Trigger.messages[0].type, equals audio.",
+      "True output → OpenAI audio → formatting → WhatsApp media upload → send; false output → WhatsApp text send.",
+      "Agent model value=gpt-4-turbo-preview; the omitted twentieth node is disabled Simple Memory."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 74,
+    "id": "wf-06118",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve LINE image intake, OCR.space, Gemini invoice parsing, success/error replies, and nonimage handling in detailed. The initial HTTP acknowledgment is not mentioned; no opposing behavior is asserted. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw LINE POST webhook branches to a response node and image-message check; image branch fetches LINE binary, encodes it, POSTs OCR.space, then uses the attached Gemini agent.",
+      "Parsed error=false routes through Sheets append to LINE success; false routes to LINE error, and the original non-image branch has its own LINE reply. Connections and branch values match the descriptions."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  },
+  {
+    "sample_index": 75,
+    "id": "wf-06170",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both preserve new-lead polling, number filtering, local-hour check, Retell call, repeated one-minute call-status polling, and Sheets update after ended status. No exact date/timezone beyond the lead-local rule is invented. Direct raw-source pass checked primary trigger/model/operation/condition parameters and the complete connection list; this is static evidence only, not a runtime or full semantic pass.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_evidence": [
+      "Raw Sheets rowAdded polls everyMinute; filter requires phone number and Status='Not Called'; localHour condition is >=8 and <=17.",
+      "True branch POSTs Retell create-phone-call, waits one minute, checks call_status=='ended', then updates Sheets; not-ended loops at the one-minute wait. Outside-hours branch waits two hours and recomputes timezone. Timezone code was inspected only at a bounded preview level."
+    ],
+    "held_by_static_policy": false,
+    "static_policy_reasons": []
+  }
+]

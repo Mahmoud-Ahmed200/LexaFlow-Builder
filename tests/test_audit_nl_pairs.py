@@ -230,6 +230,8 @@ def test_deterministic_cluster_aware_audit_sample_and_shortfalls(tmp_path: Path)
     ids = [e["id"] for e in s1["entries"]]
     assert len(ids) == len(set(ids))  # Zero duplicate IDs!
     assert "wf-00001" in ids and "wf-05948" in ids
+    selected_clusters = {r["cluster_id"] for r in clean if r["id"] in ids}
+    assert s1["unique_cluster_count"] == len(selected_clusters) == 17
     # Rare buckets report explicit shortfalls cleanly:
     assert "complex" in s1["representative_shortfalls"]
     assert "large_40plus" in s1["targeted_shortfalls"]
@@ -242,18 +244,41 @@ def test_deterministic_cluster_aware_audit_sample_and_shortfalls(tmp_path: Path)
     assert "Filtered Graph Digest" in md
 
 
-def test_readonly_guard_refuses_inputs_and_v1_dir(tmp_path: Path):
+def test_pinned_clusters_count_and_affect_targeted_diversity(monkeypatch):
+    monkeypatch.setattr(
+        audit_mod, "REPRESENTATIVE_QUOTAS",
+        {"simple": 0, "intermediate": 0, "complex": 0},
+    )
+    monkeypatch.setattr(
+        audit_mod, "TARGETED_QUOTAS",
+        (("regression_pinned", 1), ("mcp_trigger", 1)),
+    )
+    wf = {
+        "nodes": [_node("MCP", "@n8n/n8n-nodes-langchain.mcpTrigger")],
+        "connections": {},
+    }
+    clean = [
+        _rec("wf-05948", wf, "c-pinned"),
+        _rec("wf-00002", wf, "c-pinned"),
+        _rec("wf-00003", wf, "c-new"),
+    ]
+    pairs = {
+        r["id"]: _pair(r["id"], "Request", "Detailed request") for r in clean
+    }
+    sample = audit_mod.build_audit_sample(clean, pairs, seed=0)
+    assert [entry["id"] for entry in sample["entries"]] == [
+        "wf-05948", "wf-00003",
+    ]
+    assert sample["unique_cluster_count"] == 2
+
+
+def test_readonly_guard_refuses_inputs(tmp_path: Path):
     clean = tmp_path / "clean.jsonl"
     pairs = tmp_path / "pairs.jsonl"
     failed = tmp_path / "failed.csv"
     for p in (clean, pairs, failed):
         p.write_text("", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="protected v1 directory"):
-        audit_mod.assert_safe_export_path(
-            Path("data/pairs/audit.md"),
-            protected_inputs=(clean, pairs, failed),
-        )
     for inp in (clean, pairs, failed):
         with pytest.raises(ValueError, match="overwrite input file"):
             audit_mod.assert_safe_export_path(

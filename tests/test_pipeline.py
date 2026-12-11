@@ -26,7 +26,12 @@ from builder.clean import (
     strict_loads,
     validate_workflow,
 )
-from builder.dedup import cluster_workflows, compute_structure_hash, dedup_dataset
+from builder.dedup import (
+    cluster_workflows,
+    compute_split_groups,
+    compute_structure_hash,
+    dedup_dataset,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CATALOG = Path("configs/n8n-node-catalog.json")
@@ -200,6 +205,47 @@ def test_structure_hash_and_near_duplicate_clustering():
     hashes = [compute_structure_hash(w) for w in wfs]
     cids = cluster_workflows(wfs, hashes, threshold=0.75)
     assert cids[0] == cids[1] and cids[2] != cids[0]
+
+
+def test_split_groups_join_similarity_chains_and_preserve_frozen_records():
+    workflows = []
+    for size in (10, 12, 14):
+        wf = _sample_wf(size)
+        wf["connections"] = {
+            f"N{i}": {"main": [[
+                {"node": f"N{i + 1}", "type": "main", "index": 0}
+            ]]}
+            for i in range(size - 1)
+        }
+        workflows.append(clean_workflow(wf))
+    hashes = [compute_structure_hash(wf) for wf in workflows]
+    # A-B and B-C exceed 0.80; A-C does not. Frozen clustering stays unchanged.
+    frozen = cluster_workflows(workflows, hashes)
+    assert frozen[0] == frozen[1] and frozen[1] != frozen[2]
+    assert len(set(cluster_workflows(workflows, hashes, transitive=True))) == 1
+
+    records = [
+        {"id": f"wf-{i:05d}", "workflow": wf,
+         "structure_hash": sh, "cluster_id": cid}
+        for i, (wf, sh, cid) in enumerate(
+            zip(workflows, hashes, frozen, strict=True), start=1
+        )
+    ]
+    # Preserve existing membership even if its structural link is not rediscovered.
+    for i, kind, cid in ((4, "webhook", frozen[2]), (5, "gmail", "c-other")):
+        wf = _sample_wf(1)
+        wf["connections"] = {}
+        wf["nodes"][0]["type"] = f"n8n-nodes-base.{kind}"
+        records.append({
+            "id": f"wf-{i:05d}", "workflow": clean_workflow(wf),
+            "cluster_id": cid,
+        })
+    original = copy.deepcopy(records)
+    groups = compute_split_groups(records)
+    assert len({groups[f"wf-{i:05d}"] for i in range(1, 5)}) == 1
+    assert groups["wf-00005"] != groups["wf-00001"]
+    assert compute_split_groups(list(reversed(records))) == groups
+    assert records == original
 
 
 def test_graph_metrics_cycles_loops_depth_and_operations():

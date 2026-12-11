@@ -1,0 +1,321 @@
+{
+  "algorithm_version": "group-greedy-complexity-v1",
+  "challenge_counts": {
+    "test": {
+      "rare_operation": 66,
+      "unresolved_operation": 739,
+      "unseen_node_combination": 676,
+      "unseen_operation": 28
+    },
+    "train": {
+      "rare_operation": 569,
+      "unresolved_operation": 5903,
+      "unseen_node_combination": 0,
+      "unseen_operation": 0
+    },
+    "validation": {
+      "rare_operation": 52,
+      "unresolved_operation": 738,
+      "unseen_node_combination": 685,
+      "unseen_operation": 28
+    }
+  },
+  "input_sha256": {
+    "eligibility.csv": "3a755bb01ebc854478e6205ff1e7d02c084e260cdff45255738a3b6971f9dcd3",
+    "eligible_workflows.jsonl": "26634a8d8476b6e2f6e2e16f7d9ea9c0e8d8b28816ea7806fee29746aeeb6690",
+    "manifest.json": "8cee3dc5534ba271e65a524e59991b7239c8e35171c7f771a1a79d18ec4ac839",
+    "nl_pairs_ready.jsonl": "239260343587e77e99842f218615715944e371d7ddd0211b3c387e22d93a56fc",
+    "pair_changes.csv": "798401fee5b90ea3616a76e711752ec90dddea7894f33f08e86c072f9dcc5844",
+    "split_groups.csv": "4022469d28738c852588085db74dcea3094db0d9d1cdc4d54736bc5a6c34bf26"
+  },
+  "limits": [
+    "Single seeded greedy allocation; whole groups make ratios approximate.",
+    "Saved groups include held/failed bridges; no groups were recomputed.",
+    "MinHash retrieval is approximate, not exhaustive semantic deduplication.",
+    "Challenge tags describe recorded signatures relative to training only; they overlap and do not establish semantic novelty.",
+    "Uncertain operation selectors are flagged separately, excluded from rare/unseen operation counts; defaults are never inferred.",
+    "Historical coverage is unchanged; no semantic or runtime certification.",
+    "Token profiles inherit the pre-split tokenizer and complete chat format.",
+    "No SFT chat examples, IR, training, or workflow execution were created."
+  ],
+  "output_sha256": {
+    "assignments.csv": "53ffe0139540b8b93059b5f1777d0084f427ffafc01c75dd749596dbc6b2828d",
+    "challenges.csv": "43721e00ef5fe0a5ed1e7abddd55718c2384dab643a9974bcb776690ed3dc174",
+    "report.md": "8cc873571f8d448ea7d26b12d77979a3b46b99d9032c26f2c7069eb36a856d9a",
+    "test/pairs.jsonl": "526cecde0b68e747815e2a10a587b37ffd85962cf6a29bae7d7a60538bdee4d7",
+    "test/workflows.jsonl": "f600170b6eeb59a842886dd5b46ef49a4d85fafd300380a0c5d5d8ff4e954851",
+    "train/pairs.jsonl": "3e253f5fc579d00df05a4b4752cfa7706e9f90b02bbedae75ad8bdcf67efc1a9",
+    "train/workflows.jsonl": "e20780eeefaa594bb3b34749ff189ec0b37b71127719915d421f25d63a1b4ed3",
+    "validation/pairs.jsonl": "d7272da007014133af6a9243dde7b681a8e3a442cd04f378204da1729ad9b553",
+    "validation/workflows.jsonl": "1bca19b5f6635c77c084f51181cb10d6b181bd00647d5074df41d73958a66741"
+  },
+  "overlap_checks": {
+    "all_requests": 0,
+    "clusters": 0,
+    "concise_requests": 0,
+    "detailed_requests": 0,
+    "ids": 0,
+    "split_groups": 0,
+    "structure_hashes": 0
+  },
+  "pre_split": {
+    "counts": {
+      "accepted_pairs": 9785,
+      "edited_fields": 70,
+      "edited_pairs": 52,
+      "generation_failed": 186,
+      "held_accepted_pairs": 2393,
+      "ready_pairs": 7392,
+      "source_workflows": 9971
+    },
+    "coverage_note": "structural_coverage is unchanged historical generation-time heuristic coverage, not recomputed or semantic accuracy.",
+    "evidence_scope": "Assistant static review of all 150 sampled targets and a focused full-corpus text/model audit against the frozen source workflows. No runtime execution or exhaustive semantic guarantee.",
+    "grouping": {
+      "eligible_groups": 6797,
+      "full_corpus_groups": 9201,
+      "groups_merging_original_clusters": 20,
+      "largest_full_group": 61,
+      "method": "Transitive verified MinHash links + frozen clusters; candidate retrieval is approximate, not exhaustive.",
+      "original_clusters": 9234
+    },
+    "input_sha256": {
+      "clean": "6fabf132af3da31975552e1fd2b197293b4a365d06ab880f3bebb6edd469f8b0",
+      "decisions": "46f177abcf674a3ccc42459493af4c01d117bf9ffcc2fa1701871d914fac9348",
+      "failed": "b3148498c06b172e67c4252ff8396f98781eb23246b9f4801884626cfe4b89b4",
+      "pairs": "1dd49ae5854db24d2bdba4f3ccb3d65e353bf168065667f469439cf461ef8aaf"
+    },
+    "quality_scope": "First-experiment static exclusions plus explicit reviewed edits/holds. No claim of semantic correctness for every pair or live n8n execution. Literal-reference and graph-digest checks are conservative heuristics.",
+    "status": "ready_for_group_split",
+    "tokenizer": {
+      "files_sha256": {
+        "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+      },
+      "fit_both_variants": {
+        "16384": 9637,
+        "4096": 7473,
+        "8192": 9157
+      },
+      "format": "complete system/user/assistant; thinking disabled",
+      "max_tokens": 8192,
+      "profile_population": "all accepted pairs after proposed edits; held_pairs retains unchanged originals",
+      "reference": "/workspace/scratch/ec3029939309/finalization/tokenizer_reference",
+      "system_prompt": "You are LexaFlow, an n8n workflow builder. Return only a JSON object containing active, nodes, connections, and optional settings. Follow the requested behavior and preserve configuration placeholders.",
+      "targets_truncated": false
+    }
+  },
+  "ratios": {
+    "test": 0.1,
+    "train": 0.8,
+    "validation": 0.1
+  },
+  "seed": 42,
+  "splits": {
+    "test": {
+      "complexity": {
+        "complex": 282,
+        "intermediate": 392,
+        "simple": 65
+      },
+      "corrected_fields": 3,
+      "corrected_pairs": 3,
+      "groups": 680,
+      "mean_historical_coverage": 0.974449,
+      "overview_sources": {
+        "readme": 596,
+        "sticky_notes": 143
+      },
+      "pair_variants": 1478,
+      "retries": {
+        "0": 682,
+        "1": 49,
+        "2": 8
+      },
+      "source_roots": {
+        "n8nworkflows.xyz-main": 739
+      },
+      "teacher_models": {
+        "Qwen/Qwen3-14B": 739
+      },
+      "tokens": {
+        "concise_tokens": {
+          "max": 8045,
+          "mean": 2580.05,
+          "median": 2101,
+          "min": 234,
+          "p95": 5916
+        },
+        "detailed_tokens": {
+          "max": 8135,
+          "mean": 2666.35,
+          "median": 2186,
+          "min": 297,
+          "p95": 6020
+        },
+        "max_tokens": {
+          "max": 8135,
+          "mean": 2666.35,
+          "median": 2186,
+          "min": 297,
+          "p95": 6020
+        }
+      },
+      "workflows": 739
+    },
+    "train": {
+      "complexity": {
+        "complex": 2255,
+        "intermediate": 3135,
+        "simple": 524
+      },
+      "corrected_fields": 59,
+      "corrected_pairs": 42,
+      "groups": 5436,
+      "mean_historical_coverage": 0.972005,
+      "overview_sources": {
+        "readme": 4882,
+        "sticky_notes": 1020,
+        "workflow_metadata": 12
+      },
+      "pair_variants": 11828,
+      "retries": {
+        "0": 5524,
+        "1": 330,
+        "2": 60
+      },
+      "source_roots": {
+        "n8nworkflows.xyz-main": 5914
+      },
+      "teacher_models": {
+        "Qwen/Qwen3-14B": 5914
+      },
+      "tokens": {
+        "concise_tokens": {
+          "max": 8045,
+          "mean": 2605.27,
+          "median": 2165.0,
+          "min": 198,
+          "p95": 6048
+        },
+        "detailed_tokens": {
+          "max": 8185,
+          "mean": 2691.66,
+          "median": 2256.0,
+          "min": 267,
+          "p95": 6146
+        },
+        "max_tokens": {
+          "max": 8185,
+          "mean": 2691.66,
+          "median": 2256.0,
+          "min": 267,
+          "p95": 6146
+        }
+      },
+      "workflows": 5914
+    },
+    "validation": {
+      "complexity": {
+        "complex": 282,
+        "intermediate": 392,
+        "simple": 65
+      },
+      "corrected_fields": 8,
+      "corrected_pairs": 7,
+      "groups": 681,
+      "mean_historical_coverage": 0.962097,
+      "overview_sources": {
+        "readme": 608,
+        "sticky_notes": 131
+      },
+      "pair_variants": 1478,
+      "retries": {
+        "0": 681,
+        "1": 55,
+        "2": 3
+      },
+      "source_roots": {
+        "n8nworkflows.xyz-main": 739
+      },
+      "teacher_models": {
+        "Qwen/Qwen3-14B": 739
+      },
+      "tokens": {
+        "concise_tokens": {
+          "max": 8053,
+          "mean": 2564.83,
+          "median": 2084,
+          "min": 192,
+          "p95": 6080
+        },
+        "detailed_tokens": {
+          "max": 8155,
+          "mean": 2650.14,
+          "median": 2181,
+          "min": 292,
+          "p95": 6179
+        },
+        "max_tokens": {
+          "max": 8155,
+          "mean": 2650.14,
+          "median": 2181,
+          "min": 292,
+          "p95": 6179
+        }
+      },
+      "workflows": 739
+    }
+  },
+  "total": {
+    "complexity": {
+      "complex": 2819,
+      "intermediate": 3919,
+      "simple": 654
+    },
+    "corrected_fields": 70,
+    "corrected_pairs": 52,
+    "groups": 6797,
+    "mean_historical_coverage": 0.971259,
+    "overview_sources": {
+      "readme": 6086,
+      "sticky_notes": 1294,
+      "workflow_metadata": 12
+    },
+    "pair_variants": 14784,
+    "retries": {
+      "0": 6887,
+      "1": 434,
+      "2": 71
+    },
+    "source_roots": {
+      "n8nworkflows.xyz-main": 7392
+    },
+    "teacher_models": {
+      "Qwen/Qwen3-14B": 7392
+    },
+    "tokens": {
+      "concise_tokens": {
+        "max": 8053,
+        "mean": 2598.7,
+        "median": 2158.5,
+        "min": 192,
+        "p95": 6042
+      },
+      "detailed_tokens": {
+        "max": 8185,
+        "mean": 2684.98,
+        "median": 2248.0,
+        "min": 267,
+        "p95": 6138
+      },
+      "max_tokens": {
+        "max": 8185,
+        "mean": 2684.98,
+        "median": 2248.0,
+        "min": 267,
+        "p95": 6138
+      }
+    },
+    "workflows": 7392
+  }
+}

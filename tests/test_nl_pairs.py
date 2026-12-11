@@ -360,6 +360,102 @@ def test_disconnected_component_and_disconnected_ai_subnodes_excluded_from_cover
     assert errs == [] and cov == 1.0
 
 
+def test_disabled_main_chain_preserves_enabled_action_and_service_coverage():
+    wf = {
+        "nodes": [
+            _node("Start", "n8n-nodes-base.manualTrigger"),
+            _node("Off Notion", "n8n-nodes-base.notion", disabled=True),
+            _node("Off Airtable", "n8n-nodes-base.airtable", disabled=True),
+            _node("Post Slack", "n8n-nodes-base.slack", {"text": "Hi"}),
+        ],
+        "connections": {
+            "Start": {"main": [[_edge("Off Notion")]]},
+            "Off Notion": {"main": [[_edge("Off Airtable")]]},
+            "Off Airtable": {"main": [[_edge("Post Slack")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Start -> Post Slack" in digest
+    assert "Off Notion" not in digest and "Off Airtable" not in digest
+    assert [f for f, _, _ in extract_expected_services(wf)] == ["slack"]
+
+
+def test_disabled_bypass_preserves_upstream_branch_and_only_first_output():
+    wf = {
+        "nodes": [
+            _node("Start", "n8n-nodes-base.manualTrigger"),
+            _node("Check", "n8n-nodes-base.if"),
+            _node("Off Switch", "n8n-nodes-base.switch", disabled=True),
+            _node("Post Slack", "n8n-nodes-base.slack", {"text": "Hi"}),
+            _node("Unused Gmail", "n8n-nodes-base.gmail"),
+            _node("Unused Notion", "n8n-nodes-base.notion"),
+        ],
+        "connections": {
+            "Start": {"main": [[_edge("Check")]]},
+            "Check": {"main": [[], [_edge("Off Switch")]]},
+            "Off Switch": {
+                "main": [[_edge("Post Slack")], [_edge("Unused Gmail")]],
+                "error": [[_edge("Unused Notion")]],
+            },
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Check: [true]: (none) | [false] -> Post Slack" in digest
+    assert "Off Switch" not in digest
+    assert "Unused Gmail" not in digest and "Unused Notion" not in digest
+    assert [f for f, _, _ in extract_expected_services(wf)] == ["slack"]
+
+
+def test_disabled_node_does_not_forward_its_second_main_input():
+    wf = {
+        "nodes": [
+            _node("Start", "n8n-nodes-base.manualTrigger"),
+            _node("Off Merge", "n8n-nodes-base.merge", disabled=True),
+            _node("Unreached Slack", "n8n-nodes-base.slack"),
+        ],
+        "connections": {
+            "Start": {"main": [[_edge("Off Merge", idx=1)]]},
+            "Off Merge": {"main": [[_edge("Unreached Slack")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Summary: 1 nodes" in digest
+    assert "Unreached Slack" not in digest
+    assert extract_expected_services(wf) == []
+
+
+def test_disabled_bypass_does_not_enable_ai_attachments():
+    wf = {
+        "nodes": [
+            _node("Start", "n8n-nodes-base.manualTrigger"),
+            _node("Off Agent", "@n8n/n8n-nodes-langchain.agent", disabled=True),
+            _node("Unused OpenAI", "@n8n/n8n-nodes-langchain.lmChatOpenAi"),
+            _node("Live Agent", "@n8n/n8n-nodes-langchain.agent"),
+            _node(
+                "Off Gemini", "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                disabled=True,
+            ),
+            _node("Post Slack", "n8n-nodes-base.slack", {"text": "Hi"}),
+        ],
+        "connections": {
+            "Start": {"main": [[_edge("Off Agent")]]},
+            "Off Agent": {"main": [[_edge("Live Agent")]]},
+            "Unused OpenAI": {
+                "ai_languageModel": [[_edge("Off Agent", "ai_languageModel")]],
+            },
+            "Off Gemini": {
+                "ai_languageModel": [[_edge("Live Agent", "ai_languageModel")]],
+            },
+            "Live Agent": {"main": [[_edge("Post Slack")]]},
+        },
+    }
+    digest = build_workflow_digest(wf)
+    assert "Start -> Live Agent -> Post Slack" in digest
+    assert "Off Agent" not in digest
+    assert "Unused OpenAI" not in digest and "Off Gemini" not in digest
+    assert [f for f, _, _ in extract_expected_services(wf)] == ["slack"]
+
+
 def test_zero_trigger_fallback_produces_non_empty_digest():
     wf = {
         "active": False,
@@ -643,6 +739,37 @@ def test_openrouter_gateway_dedup_and_model_preservation():
 
     svcs = [fam for fam, _, _ in extract_expected_services(wf)]
     assert svcs == ["openrouter"]
+
+
+def test_subworkflow_invocation_is_not_manual_execution():
+    workflow = {
+        "nodes": [
+            _node("Entry", "n8n-nodes-base.executeWorkflowTrigger"),
+            _node("Notify", "n8n-nodes-base.slack", {"text": "Ready"}),
+        ],
+        "connections": {"Entry": {"main": [[_edge("Notify")]]}},
+    }
+    digest = build_workflow_digest(workflow)
+    assert "triggers: 1 [subworkflow]" in digest
+    assert "Flow ([subworkflow] trigger):" in digest
+    assert "invoked by another workflow" in digest
+    assert "manual" not in digest
+    assert classify_primary_trigger(workflow) == "event"
+    families = {assign_opener_family(f"wf-{i:05d}", workflow)[0] for i in range(20)}
+    assert "event_first" in families
+    assert "manual_first" not in families
+    assert families <= set(TRIGGER_OPENER_FAMILIES["event"])
+
+    workflow["nodes"][0]["type"] = "n8n-nodes-base.manualTrigger"
+    manual_digest = build_workflow_digest(workflow)
+    assert "triggers: 1 manual" in manual_digest
+    assert "[subworkflow]" not in manual_digest
+    assert "invoked by another workflow" not in manual_digest
+    assert classify_primary_trigger(workflow) == "manual"
+    manual_families = {
+        assign_opener_family(f"wf-{i:05d}", workflow)[0] for i in range(20)
+    }
+    assert "manual_first" in manual_families
 
 
 def test_manual_trigger_ui_label_normalization():
@@ -946,7 +1073,7 @@ def test_strip_thinking_blocks():
     assert json.loads(strip_thinking_blocks(raw))["concise_request"] == "a"
 
 
-def test_process_records_retries_resume_manifest_and_v1_guard(tmp_path: Path):
+def test_process_records_retries_resume_manifest_and_input_guard(tmp_path: Path):
     wf = {
         "active": False,
         "nodes": [
@@ -962,12 +1089,14 @@ def test_process_records_retries_resume_manifest_and_v1_guard(tmp_path: Path):
     r1 = _make_record("wf-00001", wf, cluster_id="c-00001")
     r2 = _make_record("wf-00002", wf, cluster_id="c-00002")
 
-    # V1 directory protection guard:
-    with pytest.raises(ValueError, match="protected v1 directory"):
+    # Input overwrite protection guard:
+    input_file = tmp_path / "clean_workflows.jsonl"
+    with pytest.raises(ValueError, match="overwrite input file"):
         process_records(
             [r1],
             lambda b, a: [],
-            output_path=Path("data/pairs/nl_pairs.jsonl"),
+            output_path=input_file,
+            input_path=input_file,
             model_name="Qwen/Qwen3-14B",
         )
 
@@ -1027,7 +1156,7 @@ def test_process_records_retries_resume_manifest_and_v1_guard(tmp_path: Path):
             ]
         return [GenerationResult("{bad json", "stop") for _ in batch]
 
-    out_path = tmp_path / "pairs_v2" / "nl_pairs.jsonl"
+    out_path = tmp_path / "pairs" / "nl_pairs.jsonl"
     failed_path = out_path.with_name("nl_pairs_failed.csv")
     manifest_path = out_path.with_name("generation_manifest.json")
 

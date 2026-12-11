@@ -100,8 +100,13 @@ def cluster_workflows(
     threshold: float = 0.80,
     num_hashes: int = 64,
     bands: int = 16,
+    transitive: bool = False,
 ) -> list[str]:
-    """Group structurally near-duplicate workflows via MinHash LSH + exact Jaccard."""
+    """Cluster with the frozen root rule, or join all verified links for splits.
+
+    ``transitive=True`` keeps detected A-B and B-C near-duplicate links in one
+    group even when A-C is below the threshold. Candidate retrieval remains LSH.
+    """
     n = len(workflows)
     if n == 0:
         return []
@@ -149,7 +154,7 @@ def cluster_workflows(
             s = band * rows_per_band
             buckets[(band, sig[s : s + rows_per_band])].append(rep)
 
-    # 3. Verify candidates with exact Jaccard; check roots to prevent chaining.
+    # 3. Verify candidates; preserve the frozen root check unless joining splits.
     checked: set[tuple[int, int]] = set()
     for members in buckets.values():
         if len(members) < 2:
@@ -166,7 +171,10 @@ def cluster_workflows(
                     continue
                 if jaccard(fi, fj) >= threshold:
                     ri, rj = find(i), find(j)
-                    if ri != rj and jaccard(features[ri], features[rj]) >= threshold:
+                    if ri != rj and (
+                        transitive
+                        or jaccard(features[ri], features[rj]) >= threshold
+                    ):
                         union(ri, rj)
 
     cluster_map: dict[int, str] = {}
@@ -174,6 +182,53 @@ def cluster_workflows(
         cluster_map.setdefault(find(i), f"c-{len(cluster_map) + 1:05d}")
         for i in range(n)
     ]
+
+
+def compute_split_groups(
+    records: list[dict[str, Any]], *, threshold: float = 0.80,
+) -> dict[str, str]:
+    """Return split groups without changing frozen workflow IDs or cluster IDs.
+
+    Join transitive verified similarity links and existing cluster memberships.
+    Call on the frozen source corpus before eligibility filtering, so excluding
+    a bridge example does not separate its related workflows. This prepares
+    groups only; it does not allocate train/validation/test splits.
+    """
+    ordered = sorted(records, key=lambda rec: rec["id"])
+    if len({rec["id"] for rec in ordered}) != len(ordered):
+        raise ValueError("Workflow IDs must be unique when computing split groups")
+    hashes = [
+        rec.get("structure_hash") or compute_structure_hash(rec["workflow"])
+        for rec in ordered
+    ]
+    linked = cluster_workflows(
+        [rec["workflow"] for rec in ordered], hashes,
+        threshold=threshold, transitive=True,
+    )
+    parent = list(range(len(ordered)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def join(i: int, j: int) -> None:
+        a, b = find(i), find(j)
+        parent[max(a, b)] = min(a, b)
+
+    first_link: dict[str, int] = {}
+    first_cluster: dict[str, int] = {}
+    for i, (rec, link) in enumerate(zip(ordered, linked, strict=True)):
+        join(i, first_link.setdefault(link, i))
+        if cluster := rec.get("cluster_id"):
+            join(i, first_cluster.setdefault(cluster, i))
+
+    labels: dict[int, str] = {}
+    return {
+        rec["id"]: labels.setdefault(find(i), f"sg-{len(labels) + 1:05d}")
+        for i, rec in enumerate(ordered)
+    }
 
 
 def dedup_dataset(phase1_dir: Path, *, threshold: float = 0.80) -> dict[str, int]:

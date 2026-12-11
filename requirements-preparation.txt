@@ -1,0 +1,5 @@
+# Optional tokenizer dependencies for scripts/prepare_presplit.py only.
+# Phase 1 continues to use the Python standard library.
+transformers==4.57.6
+tokenizers==0.22.2
+Jinja2==3.1.6

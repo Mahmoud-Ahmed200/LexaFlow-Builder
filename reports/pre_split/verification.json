@@ -1,0 +1,49 @@
+{
+  "frozen_inputs_and_output_checksums_match": true,
+  "ready_and_held_partition_original_accepted_pairs": true,
+  "held_pairs_unchanged": true,
+  "only_logged_request_fields_changed": true,
+  "eligible_targets_equal_original_source_records": true,
+  "all_original_clusters_preserved": true,
+  "all_retained_chat_variants_at_most_8192_tokens": true,
+  "sampled_contradictions_corrected_or_held": true,
+  "sampled_unresolved_target_questions_held": true,
+  "normalized_duplicate_request_groups": {
+    "concise_request": [],
+    "detailed_request": []
+  },
+  "tests_passed": 62,
+  "ruff": "passed",
+  "accepted_reason_counts": {
+    "all_parameters_empty": 1004,
+    "digest_truncated": 130,
+    "triggerless_component": 532,
+    "enabled_actions_outside_digest": 502,
+    "active_missing_literal_reference": 298,
+    "over_token_budget": 628,
+    "review_hold": 35,
+    "disabled_digest_changed": 99,
+    "subworkflow_described_as_manual": 42
+  },
+  "sample_precuration_statuses": {
+    "consistent_with_digest": 72,
+    "minor_wording": 15,
+    "confirmed_contradiction": 40,
+    "needs_target_review": 23
+  },
+  "sample_final_statuses": {
+    "ready": 84,
+    "held": 40,
+    "ready_corrected": 26
+  },
+  "source_complexity": {
+    "intermediate": 4867,
+    "complex": 4366,
+    "simple": 738
+  },
+  "ready_complexity": {
+    "intermediate": 3919,
+    "simple": 654,
+    "complex": 2819
+  }
+}

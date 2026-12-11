@@ -1,0 +1,45 @@
+{
+  "pair_count": 9785,
+  "failed_count": 186,
+  "duplicate_pair_ids": [],
+  "duplicate_failed_ids": [],
+  "overlap": [],
+  "missing_from_reported_wf_id_range": [],
+  "unique_accepted_clusters": 9064,
+  "multi_pair_clusters": 369,
+  "max_cluster_size": 61,
+  "structure_hashes": 9293,
+  "structure_hashes_across_clusters": 0,
+  "models": {
+    "Qwen/Qwen3-14B": 9785
+  },
+  "retries_distribution": {
+    "0": 9095,
+    "1": 595,
+    "2": 95
+  },
+  "sum_saved_retries": 785,
+  "coverage_mean": 0.9652291670924885,
+  "coverage_zero": 44,
+  "coverage_one": 8660,
+  "coverage_invalid": 0,
+  "nl_pairs.jsonl_sha256": "1dd49ae5854db24d2bdba4f3ccb3d65e353bf168065667f469439cf461ef8aaf",
+  "nl_pairs_failed.csv_sha256": "b3148498c06b172e67c4252ff8396f98781eb23246b9f4801884626cfe4b89b4",
+  "concise_request_duplicate_text_groups": [],
+  "concise_request_empty": 0,
+  "detailed_request_duplicate_text_groups": [],
+  "detailed_request_empty": 0,
+  "prohibited_wording_matches": {},
+  "failed_error_occurrences": {
+    "detailed_request:documentation_voice": 7,
+    "detailed_request:leaked_internal_node_phrase": 169,
+    "concise_request:documentation_voice": 2,
+    "concise_request:leaked_internal_node_phrase": 24,
+    "detailed_request:markdown_bold": 1,
+    "low_structural_coverage": 5,
+    "concise_word_count_out_of_bounds": 4
+  },
+  "failed_finish_reason": {
+    "stop": 186
+  }
+}

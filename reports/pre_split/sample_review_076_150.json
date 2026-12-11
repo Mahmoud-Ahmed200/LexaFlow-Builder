@@ -1,0 +1,1473 @@
+[
+  {
+    "sample_index": 76,
+    "id": "wf-00069",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 33 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00069",
+      "raw_node_count": 33,
+      "empty_parameter_nodes": 33
+    }
+  },
+  {
+    "sample_index": 77,
+    "id": "wf-06509",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request says append the video results, but the video branch is Google Sheets appendOrUpdate. The image/text append branches and model assignments otherwise agree. Use append-or-update wording for the video branch.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Design an automation that manually triggers scraping of active Facebook ads using Apify, filters ads from pages with more than 5,000 likes, and routes ads into separate processing pipelines based on their creative type—video, image, or text. For video ads, loop through each ad, download the video, upload it to Dropbox, analyze it using Gemini (gemini-2.5-flash), and append the results to Google Sheets with the type marked as 'Video'. For image ads, loop through each ad, scrape the ad data, analyze the image using GPT-4o, generate a summary, and append the results to Google Sheets with the type marked as 'Image'. For text ads, loop through each ad, generate a summary using GPT-4.1, and append the results to Google Sheets with the type marked as 'Text'. Each loop includes a rate limit guard to ensure compliance with API usage limits.",
+        "new": "Design an automation that manually triggers scraping of active Facebook ads using Apify, filters ads from pages with more than 5,000 likes, and routes ads into separate processing pipelines based on their creative type—video, image, or text. For video ads, loop through each ad, download the video, upload it to Dropbox, analyze it using Gemini (gemini-2.5-flash), and append or update the results in Google Sheets with the type marked as 'Video'. For image ads, loop through each ad, scrape the ad data, analyze the image using GPT-4o, generate a summary, and append the results to Google Sheets with the type marked as 'Image'. For text ads, loop through each ad, generate a summary using GPT-4.1, and append the results to Google Sheets with the type marked as 'Text'. Each loop includes a rate limit guard to ensure compliance with API usage limits."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06509",
+      "raw_node_count": 21,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "Add as Type = Video.parameters.operation = appendOrUpdate"
+    }
+  },
+  {
+    "sample_index": 78,
+    "id": "wf-05344",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual target confirms Gemini is attached to Classify Emails, while InfraNodus HTTP endpoints build graphs, summaries and questions. Gmail sends the summary/questions alongside Telegram. The two excluded nodes are disabled form/schedule triggers, not hidden active behavior. Correct service responsibilities and the detailed output list.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Create a workflow that manually triggers, filters Gmail emails using criteria, processes content with Google Gemini, generates visual summaries and knowledge graphs, and sends insights via Telegram.",
+        "new": "Create a workflow that manually triggers, filters Gmail emails using criteria, uses Google Gemini for email classification, generates summaries and knowledge graphs with InfraNodus, and sends insights through Telegram and Gmail."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that manually triggers, filters Gmail emails based on user-specified search criteria and labels, processes the content using Google Gemini's gemini-2.5-flash-preview-04-17 model to generate summaries and knowledge graphs, and sends the insights and graph links via Telegram. The workflow should include conditional branches to decide whether to analyze email snippets or full messages, use AI to filter emails further, and clean text for processing. It should also handle parallel processing for question generation and organize the final output for sending via Telegram.",
+        "new": "Set up an automation that manually triggers, filters Gmail emails based on user-specified search criteria and labels, uses Google Gemini's gemini-2.5-flash-preview-04-17 model to classify emails, generates knowledge graphs and summaries with InfraNodus, and sends insights and graph links through Telegram and Gmail. The workflow should include conditional branches to decide whether to analyze email snippets or full messages, use AI to filter emails further, and clean text for processing. Generate insight questions with InfraNodus, then send the summary, graph link, and questions through the configured Telegram and Gmail outputs."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05344",
+      "raw_node_count": 27,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 79,
+    "id": "wf-00064",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 29 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00064",
+      "raw_node_count": 29,
+      "empty_parameter_nodes": 29
+    }
+  },
+  {
+    "sample_index": 80,
+    "id": "wf-06320",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual target confirms source_mode==task_root routes true to Build Page Numbers/Get View Tasks and false to ClickUp - Get Root Task, the opposite of the detailed requirement. Hold for a decision about intended branch wiring; do not silently rewrite a sensible requirement to match a likely target bug.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06320",
+      "raw_node_count": 36,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "IF - Task Root Mode: source_mode == task_root; main[0] -> Build Page Numbers; main[1] -> ClickUp - Get Root Task"
+    }
+  },
+  {
+    "sample_index": 81,
+    "id": "wf-05435",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests match the manual Sheets-to-product-update loop, Gemini generation, structured output, PATCH update, logging and eight-second wait. The exact product limit/language/filter settings are not exposed by the saved digest and remain unverified.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05435",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 82,
+    "id": "wf-06951",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual target confirms Fetch Billing Data has no outgoing connections; only usage and support feed Merge All Data Sources. Both requests claim all three are merged. The Cron parameters are also empty, so daily frequency comes from the label rather than an explicit saved schedule. Hold the target rather than guessing missing connections/defaults.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06951",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 6,
+      "checked_detail": "connections has no Fetch Billing Data output"
+    }
+  },
+  {
+    "sample_index": 83,
+    "id": "wf-03057",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "minor_wording",
+    "notes": "Video conversion/polling/transcription and /tts voice responses agree with the digest. Replace manual-call wording with invocation from another workflow to match executeWorkflowTrigger; the WhatsApp event trigger is correctly described.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Create a workflow that triggers on WhatsApp messages and manual calls, using FishAudio for /tts commands and Google Gemini via FreeConvert to transcribe incoming videos, sending results back via WhatsApp.",
+        "new": "Create a workflow that triggers on WhatsApp messages and calls from another workflow, using FishAudio for /tts commands and Google Gemini via FreeConvert to transcribe incoming videos, sending results back via WhatsApp."
+      },
+      {
+        "field": "detailed_request",
+        "old": "I need an automation that triggers when a WhatsApp message is received or when called manually. When a WhatsApp message is received, it should normalize the message payload and check if it's a video or contains a /tts command. If it's a video, the workflow should fetch the video, use FreeConvert to convert it to audio, wait for the conversion to complete, then use Google Gemini to transcribe the audio and send the transcription back via WhatsApp. If the message contains a /tts command, it should generate speech using FishAudio and send the voice note back via WhatsApp. The workflow should handle loops to wait for conversion status and ensure all steps are completed before sending results.",
+        "new": "I need an automation that triggers when a WhatsApp message is received or when called by another workflow. When a WhatsApp message is received, it should normalize the message payload and check if it's a video or contains a /tts command. If it's a video, the workflow should fetch the video, use FreeConvert to convert it to audio, wait for the conversion to complete, then use Google Gemini to transcribe the audio and send the transcription back via WhatsApp. If the message contains a /tts command, it should generate speech using FishAudio and send the voice note back via WhatsApp. The workflow should handle loops to wait for conversion status and ensure all steps are completed before sending results."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03057",
+      "raw_node_count": 20,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 84,
+    "id": "wf-00637",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "minor_wording",
+    "notes": "The job-processing loop and OpenAI-to-Telegram output agree. The concise request includes daily 17:00, but the detailed request has no schedule even though the saved schedule is explicit. Add that schedule to the detailed request without inventing a timezone.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Automatically fetch your resume from Google Drive, extract its content, and pull your job preferences from a Google Sheet. Create a search URL to fetch matching LinkedIn job postings, extract job links, and limit the results. Loop over each job, wait, fetch the job page, parse and modify its attributes, then update logs in Google Sheets. Aggregate all job data and use the OpenAI gpt-4o-mini model to analyze your resume against the market demand, identifying missing skills. Generate a structured 30-day training plan and send it directly to your Telegram for upskilling.",
+        "new": "Every day at 17:00, fetch your resume from Google Drive, extract its content, and pull your job preferences from a Google Sheet. Create a search URL to fetch matching LinkedIn job postings, extract job links, and limit the results. Loop over each job, wait, fetch the job page, parse and modify its attributes, then update logs in Google Sheets. Aggregate all job data and use the OpenAI gpt-4o-mini model to analyze your resume against the market demand, identifying missing skills. Generate a structured 30-day training plan and send it directly to your Telegram for upskilling."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00637",
+      "raw_node_count": 20,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "Schedule Trigger.rule.interval = [{triggerAtHour:17}]"
+    }
+  },
+  {
+    "sample_index": 85,
+    "id": "wf-05932",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "minor_wording",
+    "notes": "The extraction/summarization loop and webhook output agree. The detailed sentence assigns markdown-to-HTML conversion to Gemini; the digest shows a separate markdown node in a parallel path. Clarify this division without changing the goal.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Manually trigger a workflow to extract company profile data from Indeed.com by first setting up the Bright Data Web Unlocker zone, then fetching company URLs from an Airtable base. Loop over each item, wait, and check if the link field is not empty. If valid, perform a web request using Bright Data to retrieve the data. Use Google Gemini to extract textual data from markdown, summarize the content, and convert markdown to HTML. Send the HTML result via a webhook notification. The workflow uses Google Gemini models for AI agent, markdown extraction, and summarization, and includes a loop to process each item iteratively.",
+        "new": "Manually trigger a workflow to extract company profile data from Indeed.com by first setting up the Bright Data Web Unlocker zone, then fetching company URLs from an Airtable base. Loop over each item, wait, and check if the link field is not empty. If valid, perform a web request using Bright Data to retrieve the data. Use Google Gemini to extract textual data from markdown and summarize the content. In a separate path, convert the markdown to HTML. Send the HTML result via a webhook notification. The workflow uses Google Gemini models for AI agent, markdown extraction, and summarization, and includes a loop to process each item iteratively."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05932",
+      "raw_node_count": 16,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "Convert Markdown to HTML.parameters.mode = markdownToHtml; request output fans out to extraction and conversion"
+    }
+  },
+  {
+    "sample_index": 86,
+    "id": "wf-03503",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests agree with Telegram message/callback routing, wallet lookup/creation, token actions and user-facing responses. The low coverage score does not reveal a contradiction in the saved digest; exact token-operation parameters are not shown.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03503",
+      "raw_node_count": 29,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 87,
+    "id": "wf-08970",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The requests match the RSS event, per-item loop, GPT-4.1-mini analysis, JavaScript cleanup, Sheets append and Outlook message. The detailed every-minute polling statement matches the trigger hint.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08970",
+      "raw_node_count": 7,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 88,
+    "id": "wf-02889",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests agree with booking/timeslot endpoints, validation, business-hour/holiday checks, conditional event creation and webhook success/error responses. The detailed timezone matches Asia/Singapore.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-02889",
+      "raw_node_count": 27,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 89,
+    "id": "wf-05091",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request schedules the weekly report on Sunday at 10:00, but cron 0 10 * * 1 is Monday at 10:00. The weekday 09:00 generation schedule agrees. Other compressed branches still require target-level verification.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that triggers daily at 9:00 AM Monday through Friday to generate 3 Japanese Twitter posts using GPT-4. Use the OpenAI API to create brand voice profiles and get cultural context, then generate content options. Parse each option and run a quality scoring process with GPT-4. If a post is approved, update Notion with the approved status and post it to Twitter. If rejected, update Notion with the rejection. If improvement is needed, automatically refine the content and re-score. Also, generate a weekly performance report on Sunday at 10:00 AM and send it via email. Use Notion to track all approved, rejected, and improved posts, and handle any branching decisions based on risk assessment and approval status.",
+        "new": "Set up an automation that triggers daily at 9:00 AM Monday through Friday to generate 3 Japanese Twitter posts using GPT-4. Use the OpenAI API to create brand voice profiles and get cultural context, then generate content options. Parse each option and run a quality scoring process with GPT-4. If a post is approved, update Notion with the approved status and post it to Twitter. If rejected, update Notion with the rejection. If improvement is needed, automatically refine the content and re-score. Also, generate a weekly performance report on Monday at 10:00 AM and send it via email. Use Notion to track all approved, rejected, and improved posts, and handle any branching decisions based on risk assessment and approval status."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05091",
+      "raw_node_count": 28,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "Weekly Performance Report Trigger expression = 0 10 * * 1"
+    }
+  },
+  {
+    "sample_index": 90,
+    "id": "wf-06286",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request promises retries if any step fails, but the recorded loops cover BrowserAct start/status requests only; no retry from AI processing, JavaScript or Telegram is shown. Narrow the statement to those two polling loops. The main Gemini/Telegram goal otherwise agrees.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "I need an automation that starts with a manual trigger to initiate scraping job listings from the web using the BrowserAct API. After the initial HTTP request, the workflow should periodically check the status of the scraping task until it's complete. Once the job data is successfully retrieved, the workflow should use Google Gemini AI to analyze and match the job listings against my resume. If the AI identifies relevant matches, the workflow should process the results with a JavaScript code step and then send a text message via Telegram with the job details. If any step fails or the scraping task isn't complete, the workflow should wait and retry the relevant HTTP request until it succeeds. The AI should use both the Gemini and Gemini Backup models for redundancy, and the structured output parser should ensure the results are formatted correctly for the final Telegram message.",
+        "new": "I need an automation that starts with a manual trigger to initiate scraping job listings from the web using the BrowserAct API. After the initial HTTP request, the workflow should periodically check the status of the scraping task until it's complete. Once the job data is successfully retrieved, the workflow should use Google Gemini AI to analyze and match the job listings against my resume. If the AI identifies relevant matches, the workflow should process the results with a JavaScript code step and then send a text message via Telegram with the job details. If starting the scraping task fails, or the task status is not yet finished, wait and retry the relevant BrowserAct request. The AI should use both the Gemini and Gemini Backup models for redundancy, and the structured output parser should ensure the results are formatted correctly for the final Telegram message."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06286",
+      "raw_node_count": 13,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 91,
+    "id": "wf-06166",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The daily 02:00 and webhook inputs, old/new answer comparison, gpt-4.1-mini/OpenAI embeddings, Postgres storage and promote/rollback branch agree. The digest does not establish the claimed determinism or exact review thresholds.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06166",
+      "raw_node_count": 27,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 92,
+    "id": "wf-07507",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Field Mapping fans out independently to sentiment, classification and optional-image paths. Image Keyword Extraction does call qwen/qwen3-vl-4b, so the model is supported; the error is gating sentiment/classification on image presence and claiming fallback extraction when the no-image branch sets empty keywords.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "I need an automation that triggers when a Tally webhook is received, maps the raw feedback into normalized fields, and checks if an image URL is present. If so, fetch the image and use Qwen3-VL to analyze sentiment, classify feedback categories, and extract image keywords in parallel. Merge these AI results, aggregate the data, and save it to PostgreSQL. Then, use another Qwen3-VL model to decide the appropriate Discord channel based on the feedback category. Build a Discord embed message with the feedback details and send it to the correct channel. If no image is present, handle it with a default keyword extraction process.",
+        "new": "I need an automation that triggers when a Tally webhook is received, maps the raw feedback into normalized fields, and uses Qwen3-VL to analyze sentiment and classify feedback in separate branches. In another branch, check for an image URL; when present, fetch the image and use Qwen3-VL to extract image keywords. Merge these AI results, aggregate the data, and save it to PostgreSQL. Then, use another Qwen3-VL model to decide the appropriate Discord channel based on the feedback category. Build a Discord embed message with the feedback details and send it to the correct channel. If no image is present, use an empty keywords value."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-07507",
+      "raw_node_count": 26,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 93,
+    "id": "wf-08697",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target confirms the visible Sheets-to-SeaTable create/update loop, but also contains disconnected HTTP/setup blocks including table creation and a noOp. Keep the pair pending the target eligibility decision about those unrelated blocks; there is no reason to invent them into the user request.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08697",
+      "raw_node_count": 13,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 94,
+    "id": "wf-03315",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The manual Replicate request, initial five-second wait, success/failure outcomes and ten-second polling loop agree across both requests and digest. Exact model/image parameters are not shown and are not independently verified.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03315",
+      "raw_node_count": 13,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 95,
+    "id": "wf-00241",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "The concise request and saved Schedule Trigger say hourly, while the detailed request says every day at 10:00 AM. The requests also call ordinary processing loops error handling without a recorded error path. Correct the schedule and remove that unsupported error-handling claim; retain the recorded query/URL loops and waits.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Run hourly to scrape Google Maps business URLs, enrich with AI, and export to Google Sheets, looping over queries and URLs with error handling.",
+        "new": "Run hourly to scrape Google Maps business URLs, enrich with AI, and export to Google Sheets, looping over queries and URLs with waits between queries."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Every day at 10:00 AM, run a workflow that scrapes Google Maps business URLs based on queries from a Google Sheet, removes duplicates, and loops over each URL to enrich data using an AI agent powered by the OpenRouter model 'google/gemini-2.5-flash-lite-preview-06-17'. The workflow also loops over search queries, executes a scraper workflow for each, updates the Google Sheet with results, and waits between executions to avoid rate limits. If records do not exist, it uses APIFY to fetch data, aggregates it, and appends the enriched results to the Google Sheet. The process merges data from multiple sources and handles errors by looping back to continue processing remaining URLs or queries.",
+        "new": "Every hour, run a workflow that scrapes Google Maps business URLs based on queries from a Google Sheet, removes duplicates, and loops over each URL to enrich data using an AI agent powered by the OpenRouter model 'google/gemini-2.5-flash-lite-preview-06-17'. The workflow also loops over search queries, executes a scraper workflow for each, updates the Google Sheet with results, and waits between executions to avoid rate limits. If records do not exist, it uses APIFY to fetch data, aggregates it, and appends the enriched results to the Google Sheet. The process merges data from multiple sources and loops back to process remaining URLs or queries."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00241",
+      "raw_node_count": 24,
+      "empty_parameter_nodes": 2,
+      "checked_detail": "Schedule Trigger.rule.interval = [{field:hours}]"
+    }
+  },
+  {
+    "sample_index": 96,
+    "id": "wf-05374",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "minor_wording",
+    "notes": "Actual target confirms all three Gemini calls and the publication/logging paths. The Markdown node explicitly converts markdownToHtml; the detailed text instead says convert the report to Markdown. Correct the conversion direction.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers on a form submission to gather a target persona and product category. Use Olostep to scrape discussions from LinkedIn, forums, and review sites. Split and aggregate the data, then use Gemini (gemini-2.5-flash) to analyze snippets, identify pain points, and generate a report. Convert the report to Markdown, create an HTML file, upload it to Google Drive, transfer it to Google Docs, delete the HTML file, and share the Doc with an email. Also, loop through items to append data to a Google Sheet with a wait between each entry.",
+        "new": "Build a flow that triggers on a form submission to gather a target persona and product category. Use Olostep to scrape discussions from LinkedIn, forums, and review sites. Split and aggregate the data, then use Gemini (gemini-2.5-flash) to analyze snippets, identify pain points, and generate a report. Convert the Markdown report to HTML, create an HTML file, upload it to Google Drive, transfer it to Google Docs, delete the HTML file, and share the Doc with an email. Also, loop through items to append data to a Google Sheet with a wait between each entry."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05374",
+      "raw_node_count": 17,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 97,
+    "id": "wf-01957",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 65 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-01957",
+      "raw_node_count": 65,
+      "empty_parameter_nodes": 65
+    }
+  },
+  {
+    "sample_index": 98,
+    "id": "wf-00488",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Daily 09:00 Asia/Tokyo, Sheets input, batched OpenRouter analysis, aggregation, Sheets storage and Slack reporting agree. Exact grouping logic is inside code and remains unverified, with no visible contradiction.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00488",
+      "raw_node_count": 11,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 99,
+    "id": "wf-03219",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Actual prompts confirm five story scenes and a Veo 3 JSON prompt converter, while image generation is explicitly Gemini. The only omitted node is a terminal noOp. Those prompt/model claims are supported; no contradictory Veo image-generation claim is present.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03219",
+      "raw_node_count": 29,
+      "empty_parameter_nodes": 3
+    }
+  },
+  {
+    "sample_index": 100,
+    "id": "wf-09943",
+    "section": "representative",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target confirms the visible Slack routing flow and reveals disabled/example subworkflow branches plus a disconnected REPLACE ME WITH TRIGGER block. Keep pending target cleanup/scope decision; descriptions should not be expanded with these non-live examples.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09943",
+      "raw_node_count": 30,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 101,
+    "id": "wf-05948",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The saved schedule and concise request end at 20:10, but the detailed request ends at 20:00. Correct that one time. The photo/caption/Instagram/update sequence otherwise agrees.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers daily at 11:40, 14:10, 18:10, and 20:00 to select the next unposted photo from a Lightroom data table. Sort and limit the results to one photo, then use Anthropic's Claude-sonnet-4-5-20250929 model to generate an Instagram caption based on the photo's ALT text and EXIF metadata. Fetch an Instagram access token from the Graph API, retrieve the Instagram ID, create a media container, and publish the photo. Finally, update the data table to mark the photo as posted.",
+        "new": "Build a flow that triggers daily at 11:40, 14:10, 18:10, and 20:10 to select the next unposted photo from a Lightroom data table. Sort and limit the results to one photo, then use Anthropic's Claude-sonnet-4-5-20250929 model to generate an Instagram caption based on the photo's ALT text and EXIF metadata. Fetch an Instagram access token from the Graph API, retrieve the Instagram ID, create a media container, and publish the photo. Finally, update the data table to mark the photo as posted."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05948",
+      "raw_node_count": 11,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "Four daily intervals end at hour=20, minute=10"
+    }
+  },
+  {
+    "sample_index": 102,
+    "id": "wf-00881",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "Both texts give the 13:00-23:00 window but omit that the trigger fires every hour, inclusive. State the cadence in both independent request variants. Drive/OpenRouter/YouTube upload and Posted-folder movement agree.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Schedule a daily workflow from 13:00 to 23:00 to select a video from Google Drive, generate YouTube metadata with OpenRouter AI, and upload the video to YouTube before moving it to a Posted folder.",
+        "new": "Schedule a workflow to run hourly every day from 13:00 through 23:00 inclusive to select a video from Google Drive, generate YouTube metadata with OpenRouter AI, and upload the video to YouTube before moving it to a Posted folder."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers daily between 13:00 and 23:00 to select the next unposted video from a specific Google Drive folder. Use the OpenRouter Chat Model1 AI to generate optimized YouTube Shorts titles and descriptions, then clean the JSON output. Set the YouTube video metadata using the generated content. Initialize a resumable upload to YouTube via the Google API, download the video file from Google Drive, and upload it to YouTube. Finally, move the processed video to a 'Posted' folder in Google Drive to avoid duplication.",
+        "new": "Build a flow that triggers hourly every day from 13:00 through 23:00 inclusive to select the next unposted video from a specific Google Drive folder. Use the OpenRouter Chat Model1 AI to generate optimized YouTube Shorts titles and descriptions, then clean the JSON output. Set the YouTube video metadata using the generated content. Initialize a resumable upload to YouTube via the Google API, download the video file from Google Drive, and upload it to YouTube. Finally, move the processed video to a 'Posted' folder in Google Drive to avoid duplication."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00881",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "Eleven daily triggerAtHour values from 13 through 23"
+    }
+  },
+  {
+    "sample_index": 103,
+    "id": "wf-08060",
+    "section": "targeted",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "The detailed six weekday times match the trigger exactly, and both texts match scraping, extraction, HTML formatting and Telegram delivery. Market-hours and cost claims are not independently established by the digest.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08060",
+      "raw_node_count": 5,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 104,
+    "id": "wf-01964",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Generate Video1 sends a hardcoded sample sentence instead of the Script Writer output, contradicting news-to-video generation. The Wait named 30 Seconds has amount=10, so its label is also unreliable. Four omitted nodes are disconnected HeyGen example requests. Hold for target repair; no wording-only patch can substantiate the intended news video.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-01964",
+      "raw_node_count": 13,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 105,
+    "id": "wf-09236",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Actual source contains the fixed PNG Base64 value, binary conversion and binary webhook response. The omitted Do anything to log node is a noOp and does not implement logging. The request describes a tracking-pixel response; this review does not certify persistent open-event storage or actual email-client behavior.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09236",
+      "raw_node_count": 5,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 106,
+    "id": "wf-04960",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed first sentence says five models independently generate answers, but the digest has four answer models and Deepseek R1 only as final analyst; the next sentence itself says four. Narrow independent answering to the four listed answer models and keep Deepseek synthesis.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that captures user questions through a chat interface and uses five distinct AI models hosted on OpenRouter—Gemini 2.0 Flash, Gemma 3n, Llama 3.2, Mistral Nemo, and Deepseek R1—to independently generate answers. The workflow should run in the Europe/Amsterdam timezone and parallelize the four model responses to user questions. After generating answers, the workflow should merge the responses into a unified dataset and then use a peer review system where each model reviews the others' answers. Finally, the Deepseek R1 model should analyze the aggregated responses and reviews to produce a refined, consensus-based answer. The automation should not include any error handling, logging, or notifications beyond the described steps.",
+        "new": "Set up an automation that captures user questions through a chat interface and uses four AI models hosted on OpenRouter—Gemini 2.0 Flash, Gemma 3n, Llama 3.2, and Mistral Nemo—to independently generate answers. The workflow should run in the Europe/Amsterdam timezone and parallelize the four model responses to user questions. After generating answers, the workflow should merge the responses into a unified dataset and then use a peer review system where each model reviews the others' answers. Finally, the Deepseek R1 model should analyze the aggregated responses and reviews to produce a refined, consensus-based answer. The automation should not include any error handling, logging, or notifications beyond the described steps."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-04960",
+      "raw_node_count": 19,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "Chat Trigger has four outgoing Answer Agent edges; Deepseek R1 attaches to Final Analysis Agent"
+    }
+  },
+  {
+    "sample_index": 107,
+    "id": "wf-00001",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "Actual Gemini prompt generates the email body, and Gmail uses that text with no attachment configuration. The four omitted nodes are Start and noOp/dead-error stubs. Replace attached checklist with inclusion in the email body; the main onboarding flow otherwise agrees.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "When a new client form submission is added to a Google Sheet, extract and structure the client data, define a default onboarding checklist, use Google Gemini to personalize the checklist and compose the email body, and send the welcome email to the client via Gmail. This automation runs every minute to ensure timely processing of new submissions. The AI personalization step uses the Google Gemini Chat Model (gemini-2.0-flash) to tailor the content based on the extracted client information. The workflow ensures that each new client receives a customized welcome email with their specific onboarding checklist attached.",
+        "new": "When a new client form submission is added to a Google Sheet, extract and structure the client data, define a default onboarding checklist, use Google Gemini to personalize the checklist and compose the email body, and send the welcome email to the client via Gmail. This automation runs every minute to ensure timely processing of new submissions. The AI personalization step uses the Google Gemini Chat Model (gemini-2.0-flash) to tailor the content based on the extracted client information. The workflow ensures that each new client receives a customized welcome email with their specific onboarding checklist included in the email body."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00001",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 4
+    }
+  },
+  {
+    "sample_index": 108,
+    "id": "wf-06321",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target contains 324 nodes, with 208 outside the saved executable digest, including disconnected stages 1-4 and external subworkflow calls. It is a multi-stage migration bundle, not a small verified standalone target. Hold for scope/dependency/length review; do not invent a repair from the compressed description.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06321",
+      "raw_node_count": 324,
+      "empty_parameter_nodes": 4
+    }
+  },
+  {
+    "sample_index": 109,
+    "id": "wf-00961",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target has no inbox or LinkedIn fetch action on the scheduled path. Python - Detect Job Message selects Python but has no pythonCode body, and the responseNode webhook has no Respond to Webhook node. The scheduled polling/automatic reply requirement is not substantiated by a configured target. Hold for repair.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-00961",
+      "raw_node_count": 12,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 110,
+    "id": "wf-06759",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual model is gpt-4.1-mini, so the concise GPT-4 name has a narrow correction. However, Python - Detect GEO Gaps has no pythonCode body and the responseNode webhook has no response node. Hold the target; correcting the model name alone is not sufficient.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Trigger on scheduled CMS polls and webhooks to detect updated pages, analyze Google AI Overviews with GPT-4, generate optimizations, and push changes to CMS and Sheets.",
+        "new": "Trigger on scheduled CMS polls and webhooks to detect updated pages, analyze Google AI Overviews with GPT-4.1-mini, generate optimizations, and push changes to CMS and Sheets."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06759",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 3,
+      "checked_detail": "OpenAI Chat Model.model.value = gpt-4.1-mini; Python code missing"
+    }
+  },
+  {
+    "sample_index": 111,
+    "id": "wf-03120",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "minor_wording",
+    "notes": "The schedule, OpenRouter Gemini and Perplexity tool agree. The detailed text says send Slack then save Notion, but the recorded analysis output fans out into separate Slack and Notion branches. Use parallel-output wording.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers daily at 8 AM, fetches labeled newsletters from Gmail in the last 24 hours, combines their content, and uses the OpenRouter Chat Model (google/gemini-2.5-flash) with conversation memory to generate an AI intelligence brief. Format the brief for Slack and send it, then extract and save any content-inspiring questions to a Notion database. Use the Perplexity Research Tool (sonar-pro) for additional context during analysis. Ensure the flow filters out empty results and handles the structured output parsing with the same model.",
+        "new": "Build a flow that triggers daily at 8 AM, fetches labeled newsletters from Gmail in the last 24 hours, combines their content, and uses the OpenRouter Chat Model (google/gemini-2.5-flash) with conversation memory to generate an AI intelligence brief. After analysis, send the formatted brief to Slack and, in a separate branch, extract and save any content-inspiring questions to a Notion database. Use the Perplexity Research Tool (sonar-pro) for additional context during analysis. Ensure the flow filters out empty results and handles the structured output parsing with the same model."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03120",
+      "raw_node_count": 15,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 112,
+    "id": "wf-02074",
+    "section": "targeted",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts agree with manual/on-schedule execution, 08:30 and 20:30 Asia/Kolkata, CoinGecko retrieval, formatting and Telegram delivery.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-02074",
+      "raw_node_count": 5,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 113,
+    "id": "wf-01934",
+    "section": "targeted",
+    "tier": "simple",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts agree with manual or weekday 09:00 execution, GPT-3.5-turbo generation and LinkedIn posting. The cron heuristic flag is a false alarm for the expressed schedule; public visibility still depends on target parameters.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-01934",
+      "raw_node_count": 4,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 114,
+    "id": "wf-07549",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual target includes an active Send SMS Routing Alert POST to Twilio followed by a JSON webhook response; Twilio must NOT be removed. The confirmed mismatch is model responsibility: Python - Score Facilities computes compositeScore and JS selects facilities, while GPT-4.1-mini only phrases the routing message. Both request variants should reflect scoring by code and output through SMS plus JSON. A separate reviewer is preparing the consolidated exact text correction.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-07549",
+      "raw_node_count": 23,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 115,
+    "id": "wf-09003",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests match daily Airtop scraping, offer filtering, discount >=50, Sheets append, Telegram notification and cleanup after the loop. One raw node is not shown; its behavior is not verified by this digest-only review.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09003",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 116,
+    "id": "wf-03144",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The manual feed collection, optional/demo AI branches, Gemini research/drafts and downloadable JSON review bundle agree. No publishing action is shown, consistent with the stated review-only purpose.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03144",
+      "raw_node_count": 33,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 117,
+    "id": "wf-06666",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The recorded manual/Telegram/scheduled inputs, Apify searches, Grok through OpenRouter, Twitter/MongoDB actions and Telegram failure message support the requests. The concise schedule omission is acceptable; two hidden raw nodes and exact retry/query logic remain unverified.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06666",
+      "raw_node_count": 37,
+      "empty_parameter_nodes": 3
+    }
+  },
+  {
+    "sample_index": 118,
+    "id": "wf-05114",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request says processing stops when no new profiles are found. The saved false branch of Check for New Profiles loops back to the batch node, so it continues with remaining batches. Correct that stopping condition; the API error termination path otherwise agrees.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that starts manually, reads search criteria from a Google Sheets tab, filters active/eligible rows, creates paginated search queries, and processes them in batches of 50 pages. Use the Serper API to perform LinkedIn profile searches, wait for rate limits, extract profile data, deduplicate by URL, compare against existing profiles in the sheet, and append only new profiles back to the Google Sheets document. If an error occurs during the API call, the workflow should terminate. The process should loop until all batches are processed or no new profiles are found.",
+        "new": "Set up an automation that starts manually, reads search criteria from a Google Sheets tab, filters active/eligible rows, creates paginated search queries, and processes them in batches of 50 pages. Use the Serper API to perform LinkedIn profile searches, wait for rate limits, extract profile data, deduplicate by URL, compare against existing profiles in the sheet, and append only new profiles back to the Google Sheets document. If an error occurs during the API call, the workflow should terminate. The process should continue through all batches, skipping the append step when a batch contains no new profiles."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05114",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "Check for New Profiles false output -> Batch Process 50 Pages"
+    }
+  },
+  {
+    "sample_index": 119,
+    "id": "wf-01245",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The daily procurement, email-versus-PO routing, existing-order check and append-only-when-absent loop agree. The raw target has one additional unshown node, and exact calculation/deduplication keys are not established by the digest.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-01245",
+      "raw_node_count": 11,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 120,
+    "id": "wf-08878",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests agree with manual Sheets processing, looping over field edits and updating Sheets after loop completion. The detailed final-update wording is compatible with the recorded done output; READY filters depend on parameters not shown.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08878",
+      "raw_node_count": 5,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 121,
+    "id": "wf-08910",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Inspect Actor status code throws on FAILED, ABORTED and TIMED-OUT, and stops waiting once the polling limit is reached. The detailed statement that a failed actor is polled until it succeeds is false. Correct to bounded polling while unfinished; the manual lock/resume/history flow otherwise agrees.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Set up an automation that runs manually to scrape Coupang product-option prices using the Apify FalconScrape Coupang Listings Scraper, validate the structure of a Google Sheets destination, lock the sheet to prevent conflicts, track price history, and release the lock upon completion. The workflow should first read the destination Google Sheets document, prepare tabs and lock the sheet via an HTTP request, then check if an existing run should be resumed. If not, start a new bounded Coupang run, capture the run details, and wait for the Actor status. If the Actor succeeds, fetch the complete dataset, plan price observations, write the price history and run log to the sheet, prepare and release the lock, and generate a run summary. If the Actor fails, wait for the status again in a loop until it succeeds.",
+        "new": "Set up an automation that runs manually to scrape Coupang product-option prices using the Apify FalconScrape Coupang Listings Scraper, validate the structure of a Google Sheets destination, lock the sheet to prevent conflicts, track price history, and release the lock upon completion. The workflow should first read the destination Google Sheets document, prepare tabs and lock the sheet via an HTTP request, then check if an existing run should be resumed. If not, start a new bounded Coupang run, capture the run details, and wait for the Actor status. If the Actor succeeds, fetch the complete dataset, plan price observations, write the price history and run log to the sheet, prepare and release the lock, and generate a run summary. Poll while the Actor is not yet finished; stop if it fails or the bounded polling limit is reached."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08910",
+      "raw_node_count": 24,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 122,
+    "id": "wf-06983",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Actual source confirms five-second Redis status gating and execute-workflow then idle-reset wiring. The omitted nodes are a disabled manual trigger, disabled reset helper and a noOp. The requests match the intended flow; concurrent runtime guarantees and external called-workflow behavior are not certified by this static review.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06983",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 123,
+    "id": "wf-06952",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "The manual/webhook entries, ticket sentiment, HubSpot deal loop, gpt-5-mini analysis, alerts and returned/exported scores agree with the saved graph summary. Exact data sources and tool calls require target parameters.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06952",
+      "raw_node_count": 23,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 124,
+    "id": "wf-08145",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request reverses the existing-row branches. row_number empty routes to appendOrUpdate; an existing row goes to the contacted/dnd check. Correct new-versus-existing behavior and retain the existing-row no-contact/no-DND condition.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Build a flow that triggers when a new lead is received via Facebook Lead Ads. Check Google Sheets to see if the lead already exists. If it does, update the sheet and set address fields; if not, check if the lead has been contacted before. Generate Cal.com autofill parameters, send a WhatsApp message with the booking link, save the session state in Redis, and mark the lead as contacted in the Google Sheet.",
+        "new": "Build a flow that triggers when a new lead is received via Facebook Lead Ads. Check Google Sheets to see if the lead already exists. If it does not, create or update the lead row and set address fields. If it does, continue only when it has not been contacted and do-not-disturb is false. Generate Cal.com autofill parameters, send a WhatsApp message with the booking link, save the session state in Redis, and mark the lead as contacted in the Google Sheet."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08145",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "row_number empty -> Upsert; else contacted? false AND dnd false"
+    }
+  },
+  {
+    "sample_index": 125,
+    "id": "wf-01599",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "The detailed request explicitly requires storage and email in sequence with no branches, but AI Agent fans out separately to Notion and Gmail. Replace that sentence with the two outgoing branches; the Monday 09:00 schedule and OpenRouter model agree.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "Every Monday at 09:00, use an AI agent connected to the OpenRouter platform with the perplexity/sonar-deep-research model to research recent and innovative artificial intelligence tools. The AI agent should generate a curated report on no-code, productivity, and analytics tools launched or popularized in the last three months. Save the results to a Notion database page and send the report as an email through Gmail. The workflow should follow the defined schedule precisely and execute the AI research, data storage, and email sending steps in sequence without additional conditions or branches.",
+        "new": "Every Monday at 09:00, use an AI agent connected to the OpenRouter platform with the perplexity/sonar-deep-research model to research recent and innovative artificial intelligence tools. The AI agent should generate a curated report on no-code, productivity, and analytics tools launched or popularized in the last three months. Save the results to a Notion database page and send the report as an email through Gmail. After the AI research, send the results to Notion and Gmail in separate outgoing branches."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-01599",
+      "raw_node_count": 6,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "AI Agent.main[0] contains Notion and Gmail"
+    }
+  },
+  {
+    "sample_index": 126,
+    "id": "wf-04178",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both texts agree with webhook POST, component splitting versus regulatory-context retrieval, GPT-4.1-mini tools, aggregation/risk calculation, conditional logging and JSON response. No visible contradiction; the complete condition is truncated in the digest.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-04178",
+      "raw_node_count": 16,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 127,
+    "id": "wf-03990",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests match the error-triggered WhatsApp notification, wait and Gmail notification sequence. Actual invocation as an error workflow depends on the calling workflow configuration.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03990",
+      "raw_node_count": 6,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 128,
+    "id": "wf-07680",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Both requests name GPT-4, while the recorded model is gpt-4o-mini. Correct the model name. The weekday 10:00 schedule, supplier-email branches and notification sequence otherwise agree.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "Automate scheduling supplier follow-ups from Airtable POs older than 30 days using GPT-4, Google Calendar, Slack, and Gmail every weekday at 10 AM.",
+        "new": "Automate scheduling supplier follow-ups from Airtable POs older than 30 days using GPT-4o-mini, Google Calendar, Slack, and Gmail every weekday at 10 AM."
+      },
+      {
+        "field": "detailed_request",
+        "old": "Automatically fetch overdue purchase orders from Airtable every weekday at 10 AM, process each one individually, and use GPT-4 to generate a meeting agenda and next steps. For each valid supplier email, create a Google Calendar event, save the event link back to Airtable, send a Slack notification, and confirm via email. If a supplier email is missing, send a message to Slack. In case of errors, alert via Slack.",
+        "new": "Automatically fetch overdue purchase orders from Airtable every weekday at 10 AM, process each one individually, and use GPT-4o-mini to generate a meeting agenda and next steps. For each valid supplier email, create a Google Calendar event, save the event link back to Airtable, send a Slack notification, and confirm via email. If a supplier email is missing, send a message to Slack. In case of errors, alert via Slack."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-07680",
+      "raw_node_count": 16,
+      "empty_parameter_nodes": 1,
+      "checked_detail": "AI Model model.value = gpt-4o-mini"
+    }
+  },
+  {
+    "sample_index": 129,
+    "id": "wf-05679",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 16 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05679",
+      "raw_node_count": 16,
+      "empty_parameter_nodes": 16
+    }
+  },
+  {
+    "sample_index": 130,
+    "id": "wf-08521",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Approved? uses operator.operation=exists for $json.data.approved, not a true-value test, and its true output confirms the booking. Thus an explicit false approval value is present and can enter the approval branch. The detailed approve/reject promise conflicts with the predicate. Hold for a target correction rather than editing the request to endorse this behavior.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08521",
+      "raw_node_count": 18,
+      "empty_parameter_nodes": 3,
+      "checked_detail": "Approved?.conditions[0].operator.operation = exists"
+    }
+  },
+  {
+    "sample_index": 131,
+    "id": "wf-03847",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "The daily 07:00 Shopify data merge, dead-inventory condition, CSV creation, Gmail/Slack distribution and Slack error path agree.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03847",
+      "raw_node_count": 13,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 132,
+    "id": "wf-05527",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "The daily 09:00 schedule, upcoming/checked_in branches, gpt-4o-mini recommendations, Sheets updates and Slack notifications/error path agree. The cron flag does not indicate a schedule error here.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05527",
+      "raw_node_count": 12,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 133,
+    "id": "wf-09667",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 209 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09667",
+      "raw_node_count": 209,
+      "empty_parameter_nodes": 209
+    }
+  },
+  {
+    "sample_index": 134,
+    "id": "wf-02605",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 65 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-02605",
+      "raw_node_count": 65,
+      "empty_parameter_nodes": 65
+    }
+  },
+  {
+    "sample_index": 135,
+    "id": "wf-08783",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Notion Webhook is disabled; the live entries are setup forms and OAuth redirect. The 38 omitted nodes are the disconnected/disabled-trigger sync branch. Both requests promise active bidirectional synchronization, but this target currently provides configuration/OAuth plus inactive sync examples. Hold or deliberately narrow the task; no automatic wording patch is proposed.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08783",
+      "raw_node_count": 61,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 136,
+    "id": "wf-03915",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual Evaluate Dispatch Rules code computes snowHit, iceHit and needs_dispatch from thresholds. GPT-4o-mini is only attached to Write Dispatch Briefs and receives sites already selected by those rules. Both requests wrongly assign threshold evaluation to the model. The two omitted nodes are harmless noOps.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "I need an automation that triggers daily and every 3 hours using Open-Meteo, evaluates snow/ice forecasts with GPT-4o-mini, sends Gmail dispatch briefs and notices, and handles crew confirmations and invalid rows.",
+        "new": "I need an automation that triggers daily and every 3 hours using Open-Meteo, evaluates snow/ice forecasts against property thresholds, uses GPT-4o-mini to write dispatch briefs, sends Gmail notices, and handles crew confirmations and invalid rows."
+      },
+      {
+        "field": "detailed_request",
+        "old": "I need an automation that triggers daily at 7 AM and every 3 hours using Asia/Jakarta timezone, pulls weather data from Open-Meteo, evaluates snow and ice conditions against property thresholds using GPT-4o-mini, sends Gmail dispatch briefs and notices to crews and property contacts, handles crew confirmation callbacks, and manages invalid rows from Google Sheets. The workflow should check for valid site rows, fetch hourly forecasts, determine if dispatch is needed, generate AI-powered dispatch briefs, and send follow-up emails for unconfirmed dispatches. It should also log dispatch actions and invalid rows in Google Sheets, and use Telegram for notifications. The automation should handle parallel evaluations and merges of site data, and send emails for invalid rows, unconfirmed dispatches, and confirmation readiness.",
+        "new": "I need an automation that triggers daily at 7 AM and every 3 hours using Asia/Jakarta timezone, pulls weather data from Open-Meteo, evaluates snow and ice conditions against property thresholds with code, uses GPT-4o-mini to write dispatch briefs, sends Gmail notices to crews and property contacts, handles crew confirmation callbacks, and manages invalid rows from Google Sheets. The workflow should check for valid site rows, fetch hourly forecasts, determine if dispatch is needed, generate AI-powered dispatch briefs, and send follow-up emails for unconfirmed dispatches. It should also log dispatch actions and invalid rows in Google Sheets, and use Telegram for notifications. The automation should handle parallel evaluations and merges of site data, and send emails for invalid rows, unconfirmed dispatches, and confirmation readiness."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03915",
+      "raw_node_count": 42,
+      "empty_parameter_nodes": 2
+    }
+  },
+  {
+    "sample_index": 137,
+    "id": "wf-06184",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual excluded nodes are four noOp terminals, not hidden actions. The two minute schedules and Telegram/Sheets architecture agree, but the 100-node target contains many opaque condition/code branches. Keep as a complex review hold until its target/token scope is decided; no contradiction is inferred from noOps alone.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06184",
+      "raw_node_count": 100,
+      "empty_parameter_nodes": 5
+    }
+  },
+  {
+    "sample_index": 138,
+    "id": "wf-04165",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual source confirms active chatgpt-4o-latest and gpt-4o-mini attachments. The four omitted nodes are disabled alternative AI providers, not omitted live steps. The broad request agrees, but the 70-node code-heavy bot still needs a practical scope/dependency review; no full semantic approval or runtime success is claimed.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-04165",
+      "raw_node_count": 70,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 139,
+    "id": "wf-09865",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 19 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09865",
+      "raw_node_count": 19,
+      "empty_parameter_nodes": 19
+    }
+  },
+  {
+    "sample_index": 140,
+    "id": "wf-06004",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 19 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-06004",
+      "raw_node_count": 19,
+      "empty_parameter_nodes": 19
+    }
+  },
+  {
+    "sample_index": 141,
+    "id": "wf-09909",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "minor_wording",
+    "notes": "The MCP server, forty-five Pipedrive tools and timezone agree. Calling its interface a single webhook endpoint is unnecessarily ambiguous; MCP endpoint is the precise wording without changing behavior.",
+    "proposed_edits": [
+      {
+        "field": "detailed_request",
+        "old": "I need an automation that triggers via an MCP server exposing 45 Pipedrive CRM operations, enabling AI agents or external systems to invoke actions like creating, updating, or deleting deals, leads, files, and other CRM entities through a single webhook endpoint. The automation should be set to run in the America/New_York timezone and use the Pipedrive tool to perform specific actions such as adding a deal product, creating a file, or managing notes. Each operation should be clearly mapped to its corresponding Pipedrive resource, and the workflow should handle the execution of these operations based on the input received via the MCP server trigger. The automation should not include any additional error handling, logging, or notifications beyond what is explicitly described.",
+        "new": "I need an automation that triggers via an MCP server exposing 45 Pipedrive CRM operations, enabling AI agents or external systems to invoke actions like creating, updating, or deleting deals, leads, files, and other CRM entities through an MCP endpoint. The automation should be set to run in the America/New_York timezone and use the Pipedrive tool to perform specific actions such as adding a deal product, creating a file, or managing notes. Each operation should be clearly mapped to its corresponding Pipedrive resource, and the workflow should handle the execution of these operations based on the input received via the MCP server trigger. The automation should not include any additional error handling, logging, or notifications beyond what is explicitly described."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09909",
+      "raw_node_count": 46,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 142,
+    "id": "wf-09862",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 10 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09862",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 10
+    }
+  },
+  {
+    "sample_index": 143,
+    "id": "wf-08663",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 7 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-08663",
+      "raw_node_count": 7,
+      "empty_parameter_nodes": 7
+    }
+  },
+  {
+    "sample_index": 144,
+    "id": "wf-04247",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "confirmed_contradiction",
+    "notes": "Actual MCP Code Tool has empty parameters and connects only as a tool to MCP Server Trigger. The approval/execution pipeline is separately entered by Webhook, with no MCP bridge to it. The request claims MCP calls execute that pipeline, which the configured target does not implement. The three omitted nodes are noOp response stubs. Hold for target repair.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-04247",
+      "raw_node_count": 20,
+      "empty_parameter_nodes": 5
+    }
+  },
+  {
+    "sample_index": 145,
+    "id": "wf-07655",
+    "section": "targeted",
+    "tier": "simple",
+    "review_status": "confirmed_contradiction",
+    "notes": "Both requests specify GPT-4o mini, while the saved configured model is gpt-4.1-nano. Correct the model name. Scan submission, wait, AI analysis and Gmail delivery otherwise agree at the visible graph level.",
+    "proposed_edits": [
+      {
+        "field": "concise_request",
+        "old": "When a webhook arrives with a URL, scan it using urlscan.io, wait for results, analyze with GPT-4o mini, then send an email with the findings.",
+        "new": "When a webhook arrives with a URL, scan it using urlscan.io, wait for results, analyze with GPT-4.1-nano, then send an email with the findings."
+      },
+      {
+        "field": "detailed_request",
+        "old": "When a webhook arrives with a URL, scan it using urlscan.io, wait for the scan to complete, then send the scan results to GPT-4o mini for security classification and summarization. After the AI analysis is complete, send an email via Gmail with the scan details, AI analysis, and links to scan artifacts. The workflow should process each incoming URL submission automatically without manual intervention, ensuring that all scan results are analyzed and reported promptly.",
+        "new": "When a webhook arrives with a URL, scan it using urlscan.io, wait for the scan to complete, then send the scan results to GPT-4.1-nano for security classification and summarization. After the AI analysis is complete, send an email via Gmail with the scan details, AI analysis, and links to scan artifacts. The workflow should process each incoming URL submission automatically without manual intervention, ensuring that all scan results are analyzed and reported promptly."
+      }
+    ],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-07655",
+      "raw_node_count": 5,
+      "empty_parameter_nodes": 0,
+      "checked_detail": "Message a model.parameters.modelId.value = gpt-4.1-nano"
+    }
+  },
+  {
+    "sample_index": 146,
+    "id": "wf-02293",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "consistent_with_digest",
+    "notes": "Daily 07:00, paginated Hostinger contacts, parallel segment retrieval and separate Sheets upserts agree. Low structural coverage alone is not a semantic failure.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-02293",
+      "raw_node_count": 14,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 147,
+    "id": "wf-03393",
+    "section": "targeted",
+    "tier": "complex",
+    "review_status": "needs_target_review",
+    "notes": "Actual target check: all 10 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-03393",
+      "raw_node_count": 10,
+      "empty_parameter_nodes": 10
+    }
+  },
+  {
+    "sample_index": 148,
+    "id": "wf-05536",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "The form/PDF/Gemini/template/upload/Gmail sequence agrees in both variants. Low coverage appears compatible with the community upload integration, not evidence of an incorrect request.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-05536",
+      "raw_node_count": 7,
+      "empty_parameter_nodes": 0
+    }
+  },
+  {
+    "sample_index": 149,
+    "id": "wf-09770",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Chat-triggered Confluence retrieval, HTML-to-Markdown conversion, OpenAI processing with memory and Telegram delivery agree. The digest also has a separate Chat Response output; the concise wording need not list every output node.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09770",
+      "raw_node_count": 12,
+      "empty_parameter_nodes": 1
+    }
+  },
+  {
+    "sample_index": 150,
+    "id": "wf-09241",
+    "section": "targeted",
+    "tier": "intermediate",
+    "review_status": "consistent_with_digest",
+    "notes": "Both requests distinguish webhook ingestion with OpenAI embeddings/MongoDB storage from Gemini chat generation with MongoDB retrieval and memory. The saved two-path structure supports the description.",
+    "proposed_edits": [],
+    "target_checked": true,
+    "target_check_scope": "Static source structure, explicit trigger/model/operation settings, configuration completeness, and issue-specific parameters. No n8n execution or exhaustive code verification.",
+    "target_evidence": {
+      "source_file": "clean_workflows.jsonl",
+      "workflow_id": "wf-09241",
+      "raw_node_count": 11,
+      "empty_parameter_nodes": 0
+    }
+  }
+]

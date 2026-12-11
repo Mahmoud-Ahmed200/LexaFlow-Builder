@@ -22,7 +22,6 @@ from builder.analyze import graph_metrics  # noqa: E402
 from builder.nl_pairs import (  # noqa: E402
     AI_GATEWAY_DISPLAY,
     MCP_TRIGGER,
-    PROTECTED_V1_DIR,
     REDACTED_MARKER,
     _analyze_graph,
     _clean_node_type,
@@ -175,21 +174,8 @@ def assert_safe_export_path(
     *,
     protected_inputs: tuple[Path | None, ...],
 ) -> None:
-    """Refuse to overwrite input files or anything inside `data/pairs/`."""
+    """Refuse to overwrite any input file with the audit export path."""
     resolved = export_path.resolve()
-    v1_dir = PROTECTED_V1_DIR.resolve()
-    if resolved == v1_dir or resolved.is_relative_to(v1_dir):
-        raise ValueError(
-            f"Refusing to write inside protected v1 directory '{PROTECTED_V1_DIR}': "
-            f"{export_path}"
-        )
-    parts_lower = [p.lower() for p in export_path.parts]
-    for i in range(len(parts_lower) - 1):
-        if parts_lower[i] == "data" and parts_lower[i + 1] == "pairs":
-            raise ValueError(
-                f"Refusing to write inside protected v1 directory 'data/pairs': "
-                f"{export_path}"
-            )
     for inp in protected_inputs:
         if inp is not None and resolved == inp.resolve():
             raise ValueError(
@@ -633,6 +619,11 @@ def build_audit_sample(
     used_clusters: set[str] = set()
     rep_shortfalls: dict[str, str] = {}
 
+    def remember_selection(rid: str) -> None:
+        selected_ids.add(rid)
+        if cid := str(source_by_id[rid].get("cluster_id") or ""):
+            used_clusters.add(cid)
+
     for tier in ("simple", "intermediate", "complex"):
         quota = REPRESENTATIVE_QUOTAS[tier]
         # Prefer non-regression pool first so regression IDs anchor Part B cleanly.
@@ -652,9 +643,7 @@ def build_audit_sample(
             if cid and cid in used_clusters:
                 continue
             picked_tier.append(rid)
-            selected_ids.add(rid)
-            if cid:
-                used_clusters.add(cid)
+            remember_selection(rid)
 
         # Pass 2: allow same-cluster fallback if distinct clusters exhausted.
         if len(picked_tier) < quota:
@@ -663,7 +652,7 @@ def build_audit_sample(
                     break
                 if rid not in selected_ids:
                     picked_tier.append(rid)
-                    selected_ids.add(rid)
+                    remember_selection(rid)
 
         if len(picked_tier) < quota:
             rep_shortfalls[tier] = f"{len(picked_tier)}/{quota}"
@@ -720,11 +709,12 @@ def build_audit_sample(
             for rid in REGRESSION_IDS:
                 if (
                     rid in pairs_by_id
+                    and rid in source_by_id
                     and rid not in selected_ids
                     and len(picked) < quota
                 ):
                     picked.append(rid)
-                    selected_ids.add(rid)
+                    remember_selection(rid)
         else:
             pool = [
                 rid
@@ -740,16 +730,14 @@ def build_audit_sample(
                 if cid and cid in used_clusters:
                     continue
                 picked.append(rid)
-                selected_ids.add(rid)
-                if cid:
-                    used_clusters.add(cid)
+                remember_selection(rid)
             if len(picked) < quota:
                 for rid in pool:
                     if len(picked) >= quota:
                         break
                     if rid not in selected_ids:
                         picked.append(rid)
-                        selected_ids.add(rid)
+                        remember_selection(rid)
 
         targeted_counts[bucket_name] = len(picked)
         if len(picked) < quota:
@@ -762,6 +750,10 @@ def build_audit_sample(
     all_entries = rep_entries + targeted_entries
     all_ids = [e["id"] for e in all_entries]
     assert len(all_ids) == len(set(all_ids)), "Duplicate IDs in audit sample"
+    selected_clusters = {
+        str(source_by_id[rid]["cluster_id"])
+        for rid in all_ids if source_by_id[rid].get("cluster_id")
+    }
 
     pop_total = max(len(clean_records), 1)
     pop_weights = {
@@ -773,7 +765,7 @@ def build_audit_sample(
         "representative_count": len(rep_entries),
         "targeted_count": len(targeted_entries),
         "total_count": len(all_entries),
-        "unique_cluster_count": len(used_clusters),
+        "unique_cluster_count": len(selected_clusters),
         "representative_shortfalls": rep_shortfalls,
         "targeted_counts": targeted_counts,
         "targeted_shortfalls": targeted_shortfalls,

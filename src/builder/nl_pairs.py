@@ -29,8 +29,7 @@ from builder.analyze import graph_metrics
 MAX_DIGEST_CHARS = 1800
 MAX_OVERVIEW_CHARS = 800
 DEFAULT_MODEL = "Qwen/Qwen3-14B"
-DEFAULT_OUTPUT_PATH = Path("data/pairs_v2/nl_pairs.jsonl")
-PROTECTED_V1_DIR = Path("data/pairs")
+DEFAULT_OUTPUT_PATH = Path("data/pairs/nl_pairs.jsonl")
 REDACTED_MARKER = "__REQUIRES_CONFIGURATION__"
 PINNED_PILOT_IDS: tuple[str, ...] = ("wf-00001", "wf-06321")
 
@@ -102,10 +101,9 @@ to services by their natural names.
 # ---------------------------------------------------------------------------
 
 MCP_TRIGGER = "mcpTrigger"
+SUBWORKFLOW_TRIGGER = "executeWorkflowTrigger"
 INTERACTIVE_TRIGGERS = frozenset({"chatTrigger", "formTrigger"})
-MANUAL_TRIGGERS = frozenset(
-    {"manualTrigger", "start", "executeWorkflowTrigger", "evaluationTrigger"}
-)
+MANUAL_TRIGGERS = frozenset({"manualTrigger", "start", "evaluationTrigger"})
 CORE_EVENT_TRIGGERS = frozenset(
     {"scheduleTrigger", "cron", "webhook", "emailReadImap"}
 )
@@ -192,6 +190,7 @@ GENERIC_STRUCTURAL_TYPES = frozenset(
         *MANUAL_TRIGGERS,
         *CORE_EVENT_TRIGGERS,
         MCP_TRIGGER,
+        SUBWORKFLOW_TRIGGER,
         ERROR_TRIGGER,
         "if",
         "switch",
@@ -761,7 +760,7 @@ def _clean_node_type(node_type: str) -> str:
 
 
 def _trigger_role(node_type: str) -> str | None:
-    """Classify trigger nodes into error, mcp, interactive, manual, or event."""
+    """Classify error, MCP, interactive, subworkflow, manual, or event triggers."""
     short = _clean_node_type(node_type)
     if short == ERROR_TRIGGER:
         return "error"
@@ -769,6 +768,8 @@ def _trigger_role(node_type: str) -> str | None:
         return "mcp"
     if short in INTERACTIVE_TRIGGERS:
         return "interactive"
+    if short == SUBWORKFLOW_TRIGGER:
+        return "subworkflow"
     if short in MANUAL_TRIGGERS:
         return "manual"
     if short in CORE_EVENT_TRIGGERS or short.lower().endswith("trigger"):
@@ -1325,6 +1326,8 @@ def _extract_node_op_and_hints(node: dict[str, Any]) -> tuple[str | None, list[s
         sched_text, _ = _extract_schedule_entries_for_node(node)
         if sched_text:
             hints.append(_truncate_text(sched_text, 140))
+    elif short == SUBWORKFLOW_TRIGGER:
+        hints.append("invoked by another workflow")
     elif short.lower().endswith("trigger"):
         if short == "gmailTrigger":
             filters = params.get("filters")
@@ -1459,16 +1462,52 @@ def _resolve_non_noop_targets(
     return resolved
 
 
+def _resolve_enabled_main_targets(
+    edge: dict[str, Any],
+    nodes_by_name: dict[str, dict[str, Any]],
+    connections: dict[str, Any],
+) -> list[str]:
+    """Follow ordinary disabled-node pass-throughs: main input 0 to output 0.
+
+    Disabled nodes contribute no service, error output, or AI attachments. This
+    describes saved workflows, not n8n's runtime-only resumed-webhook state.
+    """
+    targets: list[str] = []
+    visited_disabled: set[str] = set()
+    queue = deque([edge])
+    while queue:
+        current = queue.popleft()
+        name = current.get("node")
+        node = nodes_by_name.get(name)
+        if node is None:
+            continue
+        if node.get("disabled") is not True:
+            if name not in targets:
+                targets.append(name)
+            continue
+        if current.get("type", "main") != "main" or current.get("index", 0) != 0:
+            continue
+        if name in visited_disabled:
+            continue
+        visited_disabled.add(name)
+        ports = connections.get(name) or {}
+        outputs = ports.get("main") or []
+        if outputs and isinstance(outputs[0], list):
+            queue.extend(outputs[0])
+    return targets
+
+
 def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
     """Build the unified filtered executable graph (ignoring workflow.active).
 
-    - Excludes disabled nodes (`node.get("disabled") is True`).
+    - Bypasses disabled nodes through main input/output 0; omits their actions.
     - Prunes pure `n8n-nodes-base.noOp` stubs (bypassing bridges, dropping leaves).
     - Keeps only nodes reachable from active triggers + attached AI sub-nodes.
     - Prunes dead `errorTrigger -> noOp` flows with zero functional actions.
     - Falls back cleanly for zero-trigger workflows so the digest is never empty.
     """
     all_raw_nodes = workflow.get("nodes") or []
+    all_by_name = {n["name"]: n for n in all_raw_nodes}
     enabled_nodes = [n for n in all_raw_nodes if n.get("disabled") is not True]
     enabled_by_name = {n["name"]: n for n in enabled_nodes}
     enabled_order = [n["name"] for n in enabled_nodes]
@@ -1479,7 +1518,7 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
     }
     had_pruned_noop = bool(noop_names)
 
-    # 1. Parse raw edges strictly among enabled nodes.
+    # 1. Parse enabled edges, bypassing disabled nodes only along main paths.
     raw_main_out: dict[str, list[tuple[int, list[str]]]] = defaultdict(list)
     raw_error_out: dict[str, list[str]] = defaultdict(list)
     raw_ai_attachments: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -1499,11 +1538,13 @@ def _analyze_graph(workflow: dict[str, Any]) -> _GraphStructure:
                     targets: list[str] = []
                     if isinstance(bucket, list):
                         for edge in bucket:
-                            dst = edge.get("node")
-                            if dst in enabled_by_name and dst not in targets:
-                                targets.append(dst)
-                                main_or_error_touch.add(src)
-                                main_or_error_touch.add(dst)
+                            for dst in _resolve_enabled_main_targets(
+                                edge, all_by_name, conns
+                            ):
+                                if dst not in targets:
+                                    targets.append(dst)
+                                    main_or_error_touch.add(src)
+                                    main_or_error_touch.add(dst)
                     slot_list.append((slot_idx, targets))
                 if any(t for _, t in slot_list):
                     raw_main_out[src] = slot_list
@@ -2107,7 +2148,11 @@ def _build_flow_lines(
 
 
 def _format_role_tag(role: str) -> str:
-    return "[mcp-server]" if role == "mcp" else role
+    if role == "mcp":
+        return "[mcp-server]"
+    if role == "subworkflow":
+        return "[subworkflow]"
+    return role
 
 
 def _summary_header(g: _GraphStructure) -> str:
@@ -2120,7 +2165,7 @@ def _summary_header(g: _GraphStructure) -> str:
     if trig_counts:
         t_txt = ", ".join(
             f"{trig_counts[r]} {_format_role_tag(r)}"
-            for r in ("event", "mcp", "interactive", "manual", "error")
+            for r in ("event", "mcp", "interactive", "subworkflow", "manual", "error")
             if trig_counts[r]
         )
         parts.append(f"triggers: {t_txt}")
@@ -2542,7 +2587,7 @@ def build_workflow_digest(workflow: dict[str, Any]) -> str:
 
 
 def classify_primary_trigger(workflow: dict[str, Any]) -> str:
-    """Classify filtered active trigger into schedule/webhook/chat/manual/mcp/event."""
+    """Classify opener triggers; subworkflow invocation uses event families."""
     g = _analyze_graph(workflow)
     trig_shorts = [
         _clean_node_type(g.nodes_by_name[n]["type"])
@@ -2801,9 +2846,12 @@ def validate_nl_pair(
     *,
     expected_opener: str | None = None,
 ) -> tuple[list[str], float]:
-    """Deterministically validate an NL pair; return (errors, structural_coverage).
+    """Validate an NL pair; return errors and a heuristic mention-coverage score.
 
-    Uses the exact same filtered executable + attached AI graph as digest rendering.
+    The backwards-compatible ``structural_coverage`` field measures mentions of
+    unique service families plus a generic branching cue in the detailed request.
+    It does not verify graph edges, operations, schedules, or semantic correctness.
+    Uses the same filtered executable + attached AI graph as digest rendering.
     """
     errors: list[str] = []
     if not isinstance(pair, dict):
@@ -2922,22 +2970,13 @@ def format_retry_hint(errors: list[str]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _guard_output_path(output_path: Path) -> None:
-    """Refuse to write into the read-only v1 baseline directory `data/pairs/`."""
-    resolved = output_path.resolve()
-    v1_resolved = PROTECTED_V1_DIR.resolve()
-    if resolved == v1_resolved or resolved.is_relative_to(v1_resolved):
+def _guard_output_path(output_path: Path, input_path: Path | None = None) -> None:
+    """Refuse to overwrite the input workflow file."""
+    if input_path is not None and output_path.resolve() == input_path.resolve():
         raise ValueError(
-            f"Refusing to write into protected v1 directory '{PROTECTED_V1_DIR}': "
-            f"{output_path}"
+            f"Refusing to overwrite input file '{input_path}' with output path "
+            f"'{output_path}'"
         )
-    parts_lower = [p.lower() for p in output_path.parts]
-    for i in range(len(parts_lower) - 1):
-        if parts_lower[i] == "data" and parts_lower[i + 1] == "pairs":
-            raise ValueError(
-                f"Refusing to write into protected v1 directory 'data/pairs': "
-                f"{output_path}"
-            )
 
 
 def _parse_id_list(raw: str | None) -> list[str]:
@@ -3430,7 +3469,7 @@ def process_records(
     sampling_config: dict[str, Any] | None = None,
 ) -> dict[str, int]:
     """Run resumable chunked generation + validation + retry loop + manifest."""
-    _guard_output_path(output_path)
+    _guard_output_path(output_path, input_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     failed_path = _failed_csv_path(output_path)
 
@@ -3937,7 +3976,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    _guard_output_path(args.output)
+    _guard_output_path(args.output, args.input)
     if stratified_report is not None:
         print(_format_bucket_table(stratified_report))
 

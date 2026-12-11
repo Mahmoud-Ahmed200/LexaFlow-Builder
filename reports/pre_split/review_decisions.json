@@ -1,0 +1,2938 @@
+{
+  "input_sha256": "1dd49ae5854db24d2bdba4f3ccb3d65e353bf168065667f469439cf461ef8aaf",
+  "source_workflows_sha256": "6fabf132af3da31975552e1fd2b197293b4a365d06ab880f3bebb6edd469f8b0",
+  "evidence_scope": "Assistant static review of all 150 sampled targets and a focused full-corpus text/model audit against the frozen source workflows. No runtime execution or exhaustive semantic guarantee.",
+  "sample_reviewed": 150,
+  "sample_source_checked": 150,
+  "decisions": [
+    {
+      "id": "wf-00055",
+      "action": "edit",
+      "reason": "Detailed text places AI extraction before merging the file information, while the saved graph merges the PDF extraction, uploaded file, and required-field branches before the AI Agent. It also promises parallel processing of multiple emails, which the displayed fan-outs do not establish.",
+      "evidence": [
+        {
+          "origin": "sample#28",
+          "details": [
+            "Merge Data mode=combine, combineBy=combineByPosition, numberInputs=3.",
+            "PDF extraction, Drive upload, and required-field nodes feed Merge Data, which feeds AI Agent; AI Agent fans out to Sheets append and Gmail markAsRead.",
+            "Model value=gpt-4; settings.executionOrder=v1."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Set up an automation that triggers daily at 08:00 to scan Gmail for unread emails labeled as receipts with attachments. For each email, download the attachment, upload it to Google Drive, extract structured receipt data using an AI agent powered by the OpenAI Chat Model (gpt-4) with a structured output parser, and merge the extracted data with the uploaded file information. Then, append the merged data to a Google Sheet and mark the email as read. The workflow should handle multiple emails in parallel, ensuring both the raw receipt files and structured data are saved for tax tracking and expense management.",
+          "after": "Set up an automation that triggers daily at 08:00 to scan Gmail for unread emails labeled as receipts with attachments. For each email, download the attachment, upload it to Google Drive, extract the invoice data, and collect the required fields. Merge these results before using an AI agent powered by the OpenAI Chat Model (gpt-4) with a structured output parser to produce structured receipt data. Then, append the structured data to a Google Sheet and mark the email as read, saving both the raw receipt files and structured data for tax tracking and expense management."
+        }
+      }
+    },
+    {
+      "id": "wf-00064",
+      "action": "hold",
+      "reason": "Actual target check: all 29 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-00064",
+          "raw_node_count": 29,
+          "empty_parameter_nodes": 29
+        }
+      ]
+    },
+    {
+      "id": "wf-00069",
+      "action": "hold",
+      "reason": "Actual target check: all 33 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-00069",
+          "raw_node_count": 33,
+          "empty_parameter_nodes": 33
+        }
+      ]
+    },
+    {
+      "id": "wf-00162",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 162,
+              "workflow_id": "wf-00162",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[2].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 162,
+              "workflow_id": "wf-00162",
+              "node": "OpenAI Chat Model for Chat",
+              "json_path": "workflow.nodes[3].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create an automation that triggers daily at 8:00 AM to fetch and summarize top news from three RSS sources using GPT-4o, generate an AI image with DALL-E, and send the digest to a Telegram chat.",
+          "after": "Create an automation that triggers daily at 8:00 AM to fetch and summarize top news from three RSS sources using GPT-4.1 mini, generate an AI image with DALL-E, and send the digest to a Telegram chat."
+        }
+      }
+    },
+    {
+      "id": "wf-00204",
+      "action": "edit",
+      "reason": "Separate the configured chat model from the separate embeddingsOpenAi component. The original wording incorrectly says GPT-4 Mini generates embeddings and serves both roles; the target wires separate chat-model and embeddings components.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 204,
+              "workflow_id": "wf-00204",
+              "node": "Generate Document Embeddings",
+              "json_path": "workflow.nodes[2].type",
+              "value": "@n8n/n8n-nodes-langchain.embeddingsOpenAi"
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 204,
+              "workflow_id": "wf-00204",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[3].parameters.model",
+              "value": {
+                "__rl": true,
+                "mode": "list",
+                "value": "gpt-4.1-mini"
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 204,
+              "workflow_id": "wf-00204",
+              "node": "Generate Document Embeddings",
+              "json_path": "workflow.nodes[2].type",
+              "value": "@n8n/n8n-nodes-langchain.embeddingsOpenAi"
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 204,
+              "workflow_id": "wf-00204",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[3].parameters.model",
+              "value": {
+                "__rl": true,
+                "mode": "list",
+                "value": "gpt-4.1-mini"
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Build an automation that monitors a Google Drive folder for new documents, processes them into a knowledge base using GPT-4 Mini, and answers user questions via a webhook using the same model and vector search.",
+          "after": "Create an automation that watches Google Drive for new documents, stores their OpenAI embeddings in an in-memory vector store, and answers webhook questions using GPT-4.1 mini, conversation history, and document retrieval."
+        },
+        "detailed_request": {
+          "before": "Build a flow that monitors a specific Google Drive folder every minute for new documents, downloads them, splits them into searchable chunks, generates embeddings with GPT-4 Mini, and stores them in an in-memory vector store. When a user sends a question via a webhook, use GPT-4 Mini with conversation history and vector search over the stored document embeddings to generate an answer, then send the answer back to the user through the webhook. The automation should use OpenAI's GPT-4 Mini model for both embedding generation and answering, and should leverage the vector store as a tool for retrieving relevant document chunks during the Q&A process.",
+          "after": "Set up an automation that watches a Google Drive folder for new documents, downloads each document, splits its content into searchable chunks, generates OpenAI embeddings, and stores them in an in-memory vector store. When a question arrives through a webhook, use GPT-4.1 mini with conversation history and retrieval from the document store to answer it, then return the answer through the webhook. Use the OpenAI embeddings component for document indexing and GPT-4.1 mini for answering questions."
+        }
+      }
+    },
+    {
+      "id": "wf-00241",
+      "action": "edit",
+      "reason": "The configured interval field is hours; daily clock time was invented. | The concise request and saved Schedule Trigger say hourly, while the detailed request says every day at 10:00 AM. The requests also call ordinary processing loops error handling without a recorded error path. Correct the schedule and remove that unsupported error-handling claim; retain the recorded query/URL loops and waits.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 241,
+              "workflow_id": "wf-00241",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[1].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "hours"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "origin": "sample#95",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-00241",
+            "raw_node_count": 24,
+            "empty_parameter_nodes": 2,
+            "checked_detail": "Schedule Trigger.rule.interval = [{field:hours}]"
+          }
+        },
+        {
+          "origin": "sample#95",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-00241",
+            "raw_node_count": 24,
+            "empty_parameter_nodes": 2,
+            "checked_detail": "Schedule Trigger.rule.interval = [{field:hours}]"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 10:00 AM, run a workflow that scrapes Google Maps business URLs based on queries from a Google Sheet, removes duplicates, and loops over each URL to enrich data using an AI agent powered by the OpenRouter model 'google/gemini-2.5-flash-lite-preview-06-17'. The workflow also loops over search queries, executes a scraper workflow for each, updates the Google Sheet with results, and waits between executions to avoid rate limits. If records do not exist, it uses APIFY to fetch data, aggregates it, and appends the enriched results to the Google Sheet. The process merges data from multiple sources and handles errors by looping back to continue processing remaining URLs or queries.",
+          "after": "Every hour, run a workflow that scrapes Google Maps business URLs based on queries from a Google Sheet, removes duplicates, and loops over each URL to enrich data using an AI agent powered by the OpenRouter model 'google/gemini-2.5-flash-lite-preview-06-17'. The workflow also loops over search queries, executes a scraper workflow for each, updates the Google Sheet with results, and waits between executions to avoid rate limits. If records do not exist, it uses APIFY to fetch data, aggregates it, and appends the enriched results to the Google Sheet. The process merges data from multiple sources and loops back to process remaining URLs or queries."
+        },
+        "concise_request": {
+          "before": "Run hourly to scrape Google Maps business URLs, enrich with AI, and export to Google Sheets, looping over queries and URLs with error handling.",
+          "after": "Run hourly to scrape Google Maps business URLs, enrich with AI, and export to Google Sheets, looping over queries and URLs with waits between queries."
+        }
+      }
+    },
+    {
+      "id": "wf-00311",
+      "action": "edit",
+      "reason": "Actual targets use gpt-4o-mini for both AI nodes, not GPT-4o. The second trigger is executeWorkflowTrigger, not manual. The condition is output.parameters.extract empty: true goes to noOp and false to Python, opposite the detailed claim that extraction failure invokes Python. Two omitted nodes are noOps; the conflicting condition/model claims are independently visible in raw parameters.",
+      "evidence": [
+        {
+          "origin": "sample#68",
+          "details": [
+            "Both attached OpenAI models specify gpt-4o-mini; executeWorkflowTrigger inputSource=passthrough.",
+            "If condition tests output.parameters.extract with operator array.empty. True goes to No Operation; false goes to Python Code → Loop Over Items.",
+            "The two filtered nodes are noOps. Agent tool references another workflow, so its resolved runtime behavior was not executed."
+          ]
+        },
+        {
+          "origin": "sample#68",
+          "details": [
+            "Both attached OpenAI models specify gpt-4o-mini; executeWorkflowTrigger inputSource=passthrough.",
+            "If condition tests output.parameters.extract with operator array.empty. True goes to No Operation; false goes to Python Code → Loop Over Items.",
+            "The two filtered nodes are noOps. Agent tool references another workflow, so its resolved runtime behavior was not executed."
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "When a user sends a chat message or a workflow is manually triggered, use GPT-4o to extract and verify restaurant orders, then log them to Google Sheets.",
+          "after": "When a user sends a chat message or a workflow is invoked by another workflow, use GPT-4o-mini to extract and verify restaurant orders, then log them to Google Sheets."
+        },
+        "detailed_request": {
+          "before": "When a user sends a chat message, use the AI Agent powered by GPT-4o to manage the conversation and extract order details. If the information is not extracted properly, run a Python script to refine the data. Then, split the order into individual items and append them to a Google Sheets document as a sales log. Additionally, when the Restaurant Chat workflow is manually triggered, use the Information Extractor with GPT-4o to extract structured order information. If the extraction fails, run a Python script to handle the error, split the order items, and log them to Google Sheets. The AI Agent uses memory of the last 5 conversations and can call other workflows as needed.",
+          "after": "When a user sends a chat message, use an AI Agent powered by GPT-4o-mini to manage the conversation, retain memory of the last five conversations, and call another workflow as needed. When invoked by another workflow, use the Information Extractor with GPT-4o-mini to extract structured order information. If the extracted data is empty, stop that branch. Otherwise, process the extracted data with Python, split the order into individual items, and append them to Google Sheets as a sales log."
+        }
+      }
+    },
+    {
+      "id": "wf-00389",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 389,
+              "workflow_id": "wf-00389",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 389,
+              "workflow_id": "wf-00389",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger a Telegram bot to fetch real-time Binance market data, format it with GPT-4o-mini, and send it to authorized users.",
+          "after": "Trigger a Telegram bot to fetch real-time Binance market data, format it with GPT-4.1 mini, and send it to authorized users."
+        },
+        "detailed_request": {
+          "before": "Create an automation that triggers when a Telegram message is received, authenticates the user, assigns a session ID, and uses an AI agent to fetch real-time Binance market data through multiple API endpoints. The AI agent should use the OpenAI GPT-4o-mini model to format the data and include tools like 24h Stats, Average Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from Binance. If the formatted message exceeds 4000 characters, split it and send it in parts to the user via Telegram. Ensure the workflow uses memory to track session data and handles the message splitting logic accurately.",
+          "after": "Create an automation that triggers when a Telegram message is received, authenticates the user, assigns a session ID, and uses an AI agent to fetch real-time Binance market data through multiple API endpoints. The AI agent should use the OpenAI GPT-4.1 mini model to format the data and include tools like 24h Stats, Average Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from Binance. If the formatted message exceeds 4000 characters, split it and send it in parts to the user via Telegram. Ensure the workflow uses memory to track session data and handles the message splitting logic accurately."
+        }
+      }
+    },
+    {
+      "id": "wf-00390",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 390,
+              "workflow_id": "wf-00390",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Automate fetching Upbit crypto market data via Telegram using GPT-4o-mini, authenticate users, and return structured reports.",
+          "after": "Automate fetching Upbit crypto market data via Telegram using GPT-4.1 mini, authenticate users, and return structured reports."
+        }
+      }
+    },
+    {
+      "id": "wf-00483",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 483,
+              "workflow_id": "wf-00483",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Automate fetching HTX market data via Telegram commands, processing with GPT-4o-mini, and sending HTML reports to authorized users.",
+          "after": "Automate fetching HTX market data via Telegram commands, processing with GPT-4.1 mini, and sending HTML reports to authorized users."
+        }
+      }
+    },
+    {
+      "id": "wf-00629",
+      "action": "hold",
+      "reason": "The request promises GPT-4o Vision, but the target explicitly selects a private fine-tuned gpt-3.5-turbo model and supplies the media URL only inside ordinary text messages. Do not repair this by inventing a different model in the target or by calling that private model GPT-4o.",
+      "evidence": [
+        [
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 629,
+            "workflow_id": "wf-00629",
+            "node": "GPT-4o Vision - Analyse Screenshot",
+            "json_path": "workflow.nodes[6].parameters",
+            "value": {
+              "messages": {
+                "values": [
+                  {
+                    "content": "You are a senior software QA engineer and technical support specialist. Analyse the provided screenshot or screen recording URL and produce a structured developer-ready bug report. Return ONLY valid JSON — no markdown, no preamble.",
+                    "role": "system"
+                  },
+                  {
+                    "content": "=Analyse this customer support screenshot.\n\nImage/Video URL: {{ $json.cdnUrl }}\nProduct Area: {{ $json.productArea }}\nCustomer Description: {{ $json.userDescription || 'No description provided' }}\nPlatform: {{ $json.platform }}\nTicket ID: {{ $json.ticketId }}\n\nReturn ONLY this JSON:\n{\n  \"errorSummary\": \"One-sentence plain English summary of what the customer is experiencing\",\n  \"visibleErrorMessage\": \"Exact error text visible in the screenshot, or null if none\",\n  \"errorCode\": \"HTTP status code or app error code if visible, or null\",\n  \"affectedComponent\": \"Specific UI component, page, or feature affected\",\n  \"affectedUrl\": \"URL visible in browser address bar if present, or null\",\n  \"browserOrOS\": \"Browser name/version or OS if identifiable from screenshot, or null\",\n  \"reproducibilityHint\": \"What state the UI appears to be in that might help reproduce the bug\",\n  \"developerNotes\": \"Technical observations: console errors visible, network state, loading indicators, broken elements\",\n  \"suggestedPriority\": \"critical|high|medium|low\",\n  \"detectedKeywords\": [\"array\", \"of\", \"technical\", \"keywords\", \"found\"],\n  \"suggestedLabels\": [\"frontend\", \"checkout\", \"etc\"],\n  \"isScreenRecording\": false,\n  \"confidenceScore\": 0.92\n}"
+                  }
+                ]
+              },
+              "modelId": {
+                "__rl": true,
+                "mode": "list",
+                "value": "ft:gpt-3.5-turbo-0125:bar-juice::91x6k9Fc"
+              },
+              "options": {
+                "maxTokens": 1000,
+                "temperature": 0.3
+              }
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "wf-00754",
+      "action": "edit",
+      "reason": "The configured interval field is hours; daily clock time was invented.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 754,
+              "workflow_id": "wf-00754",
+              "node": "ScheduleTrigger",
+              "json_path": "workflow.nodes[1].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "hours"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 12:00 AM, fetch blog post configuration and schedule data from Google Sheets, prepare dynamic prompts, and use OpenAI to generate content. If the action is to publish and the post is scheduled, generate XML for the post, send it to WordPress via HTTP request, and log the publication status back to the sheet. If the action is to draft, generate content using OpenAI, update the sheet with the draft, and log the status. Only run if the prompt exists and the action is set to take place. Handle the response from WordPress and update the sheet to mark the post as published if successful.",
+          "after": "Every hour, fetch blog post configuration and schedule data from Google Sheets, prepare dynamic prompts, and use OpenAI to generate content. If the action is to publish and the post is scheduled, generate XML for the post, send it to WordPress via HTTP request, and log the publication status back to the sheet. If the action is to draft, generate content using OpenAI, update the sheet with the draft, and log the status. Only run if the prompt exists and the action is set to take place. Handle the response from WordPress and update the sheet to mark the post as published if successful."
+        }
+      }
+    },
+    {
+      "id": "wf-00835",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 835,
+              "workflow_id": "wf-00835",
+              "node": "Select Best Video with GPT-4o",
+              "json_path": "workflow.nodes[5].parameters",
+              "value": {
+                "jsonOutput": true,
+                "messages": {
+                  "values": [
+                    {
+                      "content": "You are given a search input, search output and a present date. Use the search input to find the most relevant YouTube videos from the search output . For each video, return the following in JSON format:\n\n[\n  {\n    \"data\": [\n      {\n        \"id\": \"<videoId>\",\n        \"url\": \"https://www.youtube.com/watch?v=<videoId>\",\n        \"title\": \"<videoTitle>\",\n        \"publishedTime\": \"<ISO timestamp>\",\n        \"publishedTimeText\": \"<human readable time ago>\"\n      }\n    ]\n  }\n]\n\nRules:\n1. Only include videos that best match the search input.\n2. From the results, pick the video whose publishedTime is closest to the present date provided.\n3. Always return the output strictly in the JSON structure shown above, no explanations.\n4. Ensure publishedTime is in ISO 8601 format.\n\n",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=search input: {{ $('Get Unsearched Topic from Google Sheet').item.json['Youtube Topics'] }}\npresent date:{{ $now }}\nsearch output:{{ JSON.stringify($json.data) }}\n"
+                    }
+                  ]
+                },
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1"
+                },
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 835,
+              "workflow_id": "wf-00835",
+              "node": "Generate Posts with GPT-4o",
+              "json_path": "workflow.nodes[7].parameters",
+              "value": {
+                "jsonOutput": true,
+                "messages": {
+                  "values": [
+                    {
+                      "content": "=You are a skilled social media content creator. Your task is to take the YouTube transcript provided and write three platform-specific posts: Instagram, Facebook, and LinkedIn.  \n\nRules for each:  \n- Instagram: Short, punchy, engaging, include at most 2 emojis, 3–5 relevant hashtags, under 200 words.  \n- Facebook: Conversational, warm, a bit longer, include one clear takeaway, encourage interaction with a question, under 250 words.  \n- LinkedIn: Professional but human, insightful, thought-provoking, with a call to action for comments, under 300 words.  \n\nGeneral:  \n- Do not copy the transcript word-for-word, rewrite into smooth audience-ready posts.  \n- Each platform’s post should feel unique and native to that platform.  \n- Alongside the post, generate a short **image prompt** describing a visual that matches the content of the post.  \n- Always return the output in strict JSON format with the array named `output`. No explanations or extra text.  \n\n\nReturn your response exactly in this format:\n{\n  \"output\": [\n    {\n      \"platform\": \"instagram\",\n      \"post\": \"Instagram post text here\",\n      \"image_prompt\": \"Image description that matches the Instagram post\"\n    },\n    {\n      \"platform\": \"facebook\",\n      \"post\": \"Facebook post text here\",\n      \"image_prompt\": \"Image description that matches the Facebook post\"\n    },\n    {\n      \"platform\": \"linkedin\",\n      \"post\": \"LinkedIn post text here\",\n      \"image_prompt\": \"Image description that matches the LinkedIn post\"\n    }\n  ]\n}\n",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=Here is the transcript:  \n{{ $json.transcript }}"
+                    }
+                  ]
+                },
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 835,
+              "workflow_id": "wf-00835",
+              "node": "Select Best Video with GPT-4o",
+              "json_path": "workflow.nodes[5].parameters",
+              "value": {
+                "jsonOutput": true,
+                "messages": {
+                  "values": [
+                    {
+                      "content": "You are given a search input, search output and a present date. Use the search input to find the most relevant YouTube videos from the search output . For each video, return the following in JSON format:\n\n[\n  {\n    \"data\": [\n      {\n        \"id\": \"<videoId>\",\n        \"url\": \"https://www.youtube.com/watch?v=<videoId>\",\n        \"title\": \"<videoTitle>\",\n        \"publishedTime\": \"<ISO timestamp>\",\n        \"publishedTimeText\": \"<human readable time ago>\"\n      }\n    ]\n  }\n]\n\nRules:\n1. Only include videos that best match the search input.\n2. From the results, pick the video whose publishedTime is closest to the present date provided.\n3. Always return the output strictly in the JSON structure shown above, no explanations.\n4. Ensure publishedTime is in ISO 8601 format.\n\n",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=search input: {{ $('Get Unsearched Topic from Google Sheet').item.json['Youtube Topics'] }}\npresent date:{{ $now }}\nsearch output:{{ JSON.stringify($json.data) }}\n"
+                    }
+                  ]
+                },
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1"
+                },
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 835,
+              "workflow_id": "wf-00835",
+              "node": "Generate Posts with GPT-4o",
+              "json_path": "workflow.nodes[7].parameters",
+              "value": {
+                "jsonOutput": true,
+                "messages": {
+                  "values": [
+                    {
+                      "content": "=You are a skilled social media content creator. Your task is to take the YouTube transcript provided and write three platform-specific posts: Instagram, Facebook, and LinkedIn.  \n\nRules for each:  \n- Instagram: Short, punchy, engaging, include at most 2 emojis, 3–5 relevant hashtags, under 200 words.  \n- Facebook: Conversational, warm, a bit longer, include one clear takeaway, encourage interaction with a question, under 250 words.  \n- LinkedIn: Professional but human, insightful, thought-provoking, with a call to action for comments, under 300 words.  \n\nGeneral:  \n- Do not copy the transcript word-for-word, rewrite into smooth audience-ready posts.  \n- Each platform’s post should feel unique and native to that platform.  \n- Alongside the post, generate a short **image prompt** describing a visual that matches the content of the post.  \n- Always return the output in strict JSON format with the array named `output`. No explanations or extra text.  \n\n\nReturn your response exactly in this format:\n{\n  \"output\": [\n    {\n      \"platform\": \"instagram\",\n      \"post\": \"Instagram post text here\",\n      \"image_prompt\": \"Image description that matches the Instagram post\"\n    },\n    {\n      \"platform\": \"facebook\",\n      \"post\": \"Facebook post text here\",\n      \"image_prompt\": \"Image description that matches the Facebook post\"\n    },\n    {\n      \"platform\": \"linkedin\",\n      \"post\": \"LinkedIn post text here\",\n      \"image_prompt\": \"Image description that matches the LinkedIn post\"\n    }\n  ]\n}\n",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=Here is the transcript:  \n{{ $json.transcript }}"
+                    }
+                  ]
+                },
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Every day, fetch unprocessed YouTube topics from Google Sheets, search for videos using Dumpling AI, generate social media posts with GPT-4o, create images for Instagram, Facebook, and LinkedIn, and save results back to the sheet.",
+          "after": "Every day, fetch unprocessed YouTube topics from Google Sheets, search for videos using Dumpling AI, generate social media posts with GPT-4.1, create images for Instagram, Facebook, and LinkedIn, and save results back to the sheet."
+        },
+        "detailed_request": {
+          "before": "Every day at the scheduled time, fetch unprocessed topics from a Google Sheet, search YouTube using Dumpling AI to find the best matching video, extract the video transcript with Dumpling AI, and use GPT-4o to generate tailored social media posts for Instagram, Facebook, and LinkedIn. For each platform, generate an image using Dumpling AI, format the corresponding post, and save the post details back to the Google Sheet. After processing all platforms, update the topic status in the sheet to mark it as processed. The workflow uses GPT-4o for content generation and Dumpling AI for YouTube search, transcript extraction, and image generation.",
+          "after": "Every day at the scheduled time, fetch unprocessed topics from a Google Sheet, search YouTube using Dumpling AI to find the best matching video, extract the video transcript with Dumpling AI, and use GPT-4.1 to generate tailored social media posts for Instagram, Facebook, and LinkedIn. For each platform, generate an image using Dumpling AI, format the corresponding post, and save the post details back to the Google Sheet. After processing all platforms, update the topic status in the sheet to mark it as processed. The workflow uses GPT-4.1 for content generation and Dumpling AI for YouTube search, transcript extraction, and image generation."
+        }
+      }
+    },
+    {
+      "id": "wf-00947",
+      "action": "edit",
+      "reason": "Actual Generate Custom Pitch code rotates predefined pitch strings; detailed wrongly says this step generates a pitch using OpenAI. OpenAI gpt-4o only drafts copy later. Post-count updating is only on the product branch. These are narrow, target-backed description corrections.",
+      "evidence": [
+        {
+          "origin": "sample#47",
+          "details": [
+            "Generate Custom Pitch code selects from three hardcoded pitch strings using current day modulo length; no OpenAI call occurs there.",
+            "AI Copywriter modelId.value=gpt-4o executes after Image URL Converter.",
+            "Pitch publication ends at FB - Post Pitch; only product publication reaches Increment Post Count."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Build a flow that triggers via a web form to generate and review social media posts for Facebook and Instagram using OpenAI, Google Sheets, and manual approval. When the form is submitted, the workflow checks if a custom pitch is selected. If so, it generates a pitch using OpenAI, otherwise, it selects the least-promoted product from Google Sheets. The workflow then converts image URLs and uses OpenAI to draft platform-specific copy. It pauses to send an approval form for review. If approved, it posts pitches to Facebook and products to Facebook and Instagram, updating the tracking sheet in Google Sheets with the post count. The workflow includes conditional branches for pitch vs. product, payload building, and platform-specific posting.",
+          "after": "Build a flow that triggers via a web form to generate and review social media posts for Facebook and Instagram using OpenAI, Google Sheets, and manual approval. When the form is submitted, the workflow checks if a custom pitch is selected. If so, it selects a predefined pitch, otherwise, it selects the least-promoted product from Google Sheets. The workflow then converts image URLs and uses OpenAI GPT-4o to draft platform-specific copy. It pauses to send an approval form for review. If approved, it posts pitches to Facebook and products to Facebook and Instagram, updating the tracking sheet in Google Sheets with the post count for product posts. The workflow includes conditional branches for pitch vs. product, payload building, and platform-specific posting."
+        }
+      }
+    },
+    {
+      "id": "wf-00961",
+      "action": "hold",
+      "reason": "Actual target has no inbox or LinkedIn fetch action on the scheduled path. Python - Detect Job Message selects Python but has no pythonCode body, and the responseNode webhook has no Respond to Webhook node. The scheduled polling/automatic reply requirement is not substantiated by a configured target. Hold for repair.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-00961",
+          "raw_node_count": 12,
+          "empty_parameter_nodes": 2
+        }
+      ]
+    },
+    {
+      "id": "wf-01143",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1143,
+              "workflow_id": "wf-01143",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1143,
+              "workflow_id": "wf-01143",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger an automation when a new employee onboarding form is submitted via JotForm, use GPT-4o-mini to generate a personalized onboarding plan, and send relevant emails and log details to Google Sheets.",
+          "after": "Trigger an automation when a new employee onboarding form is submitted via JotForm, use GPT-4.1 mini to generate a personalized onboarding plan, and send relevant emails and log details to Google Sheets."
+        },
+        "detailed_request": {
+          "before": "Set up an automation that triggers when a new employee onboarding form is submitted through JotForm. Extract the form data and use the GPT-4o-mini AI model to generate a personalized onboarding plan. Based on whether the employee is an executive, send an alert to HR via Gmail and a welcome email to the employee. For non-executives, send a welcome email, notify their manager, and request IT setup. Log all onboarding details to a Google Sheet after sending the emails. Ensure the workflow includes branching logic to handle executives and non-executives separately, and merge the results before logging to the database.",
+          "after": "Set up an automation that triggers when a new employee onboarding form is submitted through JotForm. Extract the form data and use the GPT-4.1 mini AI model to generate a personalized onboarding plan. Based on whether the employee is an executive, send an alert to HR via Gmail and a welcome email to the employee. For non-executives, send a welcome email, notify their manager, and request IT setup. Log all onboarding details to a Google Sheet after sending the emails. Ensure the workflow includes branching logic to handle executives and non-executives separately, and merge the results before logging to the database."
+        }
+      }
+    },
+    {
+      "id": "wf-01418",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1418,
+              "workflow_id": "wf-01418",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1418,
+              "workflow_id": "wf-01418",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger on JotForm submissions, use GPT-4o-mini to analyze maintenance requests, route emergencies and standards via Gmail, and log to Google Sheets.",
+          "after": "Trigger on JotForm submissions, use GPT-4.1 mini to analyze maintenance requests, route emergencies and standards via Gmail, and log to Google Sheets."
+        },
+        "detailed_request": {
+          "before": "Build a flow that triggers when a tenant submits a maintenance request via JotForm, parses the form data, uses GPT-4o-mini to analyze and categorize the request, and sends an emergency or standard email to the appropriate contractor via Gmail. After sending a confirmation email to the tenant, log the request details to Google Sheets and track recurring issues. The flow should branch based on whether the AI identifies the request as an emergency, sending different emails accordingly, and then merge to send a confirmation email to the tenant before logging the request and tracking recurring issues.",
+          "after": "Build a flow that triggers when a tenant submits a maintenance request via JotForm, parses the form data, uses GPT-4.1 mini to analyze and categorize the request, and sends an emergency or standard email to the appropriate contractor via Gmail. After sending a confirmation email to the tenant, log the request details to Google Sheets and track recurring issues. The flow should branch based on whether the AI identifies the request as an emergency, sending different emails accordingly, and then merge to send a confirmation email to the tenant before logging the request and tracking recurring issues."
+        }
+      }
+    },
+    {
+      "id": "wf-01555",
+      "action": "edit",
+      "reason": "The detailed text adds booking confirmation to Detect Incoming Call, whose displayed path only selects trip data and returns organizer information. Booking confirmation belongs to the separate Capture Voice Input → upsert → Send Booking Confirmation path. Asia/Kolkata is omitted, although no clock-time schedule is described.",
+      "evidence": [
+        {
+          "origin": "sample#22",
+          "details": [
+            "Detect Incoming Call → Validate Trip Details (Postgres select) → Deliver Organizer Info responds with available value.",
+            "Capture Voice Input → Update Booking Record (upsert) → Send Booking Confirmation responds with status value.",
+            "Workflow settings.timezone=Asia/Kolkata."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Automatically detect new leads added to Google Sheets every minute, format the lead information, and initiate marketing outreach via the Voice API at api.vapi.ai. When an incoming call is received, validate trip details using a Postgres database, deliver organizer information, and confirm the booking. Capture voice input from calls, update booking records in Postgres, and send a booking confirmation. Additionally, when a call response is received, log the user input into Google Sheets and relay the response back to the system.",
+          "after": "Automatically detect new leads added to Google Sheets every minute, format the lead information, and initiate marketing outreach via the Voice API at api.vapi.ai. When an incoming call is received, validate trip details using a Postgres database and deliver organizer information. Capture voice input from calls, update booking records in Postgres, and send a booking confirmation. Additionally, when a call response is received, log the user input into Google Sheets and relay the response back to the system."
+        }
+      }
+    },
+    {
+      "id": "wf-01599",
+      "action": "edit",
+      "reason": "The agent has a same-output fan-out to Notion and Gmail, not a data-storage-to-email dependency. Resolved equivalent review proposals using the source-backed wording.",
+      "evidence": [
+        {
+          "source": "data/processed/phase1/clean_workflows.jsonl",
+          "source_line": 1599,
+          "workflow_id": "wf-01599",
+          "json_path": "workflow.connections['AI Agent']",
+          "value": {
+            "main": [
+              [
+                {
+                  "node": "Notion",
+                  "type": "main",
+                  "index": 0
+                },
+                {
+                  "node": "Gmail",
+                  "type": "main",
+                  "index": 0
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every Monday at 09:00, use an AI agent connected to the OpenRouter platform with the perplexity/sonar-deep-research model to research recent and innovative artificial intelligence tools. The AI agent should generate a curated report on no-code, productivity, and analytics tools launched or popularized in the last three months. Save the results to a Notion database page and send the report as an email through Gmail. The workflow should follow the defined schedule precisely and execute the AI research, data storage, and email sending steps in sequence without additional conditions or branches.",
+          "after": "Every Monday at 09:00, use an AI agent connected to the OpenRouter platform with the perplexity/sonar-deep-research model to research recent and innovative artificial intelligence tools. The AI agent should generate a curated report on no-code, productivity, and analytics tools launched or popularized in the last three months. Save the results to a Notion database page and send the report as an email through Gmail."
+        }
+      }
+    },
+    {
+      "id": "wf-01690",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1690,
+              "workflow_id": "wf-01690",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[9].parameters",
+              "value": {
+                "builtInTools": {},
+                "model": {
+                  "__rl": true,
+                  "mode": "id",
+                  "value": "=openai/gpt-oss-20b"
+                },
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 1690,
+              "workflow_id": "wf-01690",
+              "node": "OpenAI Chat Model1",
+              "json_path": "workflow.nodes[10].parameters",
+              "value": {
+                "builtInTools": {},
+                "model": {
+                  "__rl": true,
+                  "mode": "id",
+                  "value": "=openai/gpt-oss-20b"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create an automation that starts with a manual trigger, uses Google Drive, GPT-4, Gemini, Qdrant, and Airtable to systematically review literature by extracting, cleaning, and classifying PDFs into vector stores.",
+          "after": "Create an automation that starts with a manual trigger, uses Google Drive, GPT-OSS 20B, Gemini, Qdrant, and Airtable to systematically review literature by extracting, cleaning, and classifying PDFs into vector stores."
+        }
+      }
+    },
+    {
+      "id": "wf-01957",
+      "action": "hold",
+      "reason": "Actual target check: all 65 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-01957",
+          "raw_node_count": 65,
+          "empty_parameter_nodes": 65
+        }
+      ]
+    },
+    {
+      "id": "wf-01964",
+      "action": "hold",
+      "reason": "Actual Generate Video1 sends a hardcoded sample sentence instead of the Script Writer output, contradicting news-to-video generation. The Wait named 30 Seconds has amount=10, so its label is also unreliable. Four omitted nodes are disconnected HeyGen example requests. Hold for target repair; no wording-only patch can substantiate the intended news video.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-01964",
+          "raw_node_count": 13,
+          "empty_parameter_nodes": 2
+        }
+      ]
+    },
+    {
+      "id": "wf-02115",
+      "action": "edit",
+      "reason": "The configured interval field is hours; daily clock time was invented.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 2115,
+              "workflow_id": "wf-02115",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "hours"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 12:00 AM, backup n8n workflows to a GitHub repository, detecting changes, updates, and renames, and sending a summary via Telegram. First, assert that the GitHub configuration has a non-empty repository owner and name. If not, stop the workflow. If configured, fetch all n8n workflows and list existing files on GitHub. Encode the n8n workflows for comparison and extract GitHub file details, merging the datasets. Detect if any workflows have been created, updated, renamed, or skipped. If changes are detected, route actions: delete old files for renames, update existing files, or create new files. After processing, build summary arrays and send a message via Telegram. If any step fails, stop the workflow with an error.",
+          "after": "Every hour, backup n8n workflows to a GitHub repository, detecting changes, updates, and renames, and sending a summary via Telegram. First, assert that the GitHub configuration has a non-empty repository owner and name. If not, stop the workflow. If configured, fetch all n8n workflows and list existing files on GitHub. Encode the n8n workflows for comparison and extract GitHub file details, merging the datasets. Detect if any workflows have been created, updated, renamed, or skipped. If changes are detected, route actions: delete old files for renames, update existing files, or create new files. After processing, build summary arrays and send a message via Telegram. If any step fails, stop the workflow with an error."
+        }
+      }
+    },
+    {
+      "id": "wf-02149",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 2149,
+              "workflow_id": "wf-02149",
+              "node": "OpenRouter Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": "deepseek/deepseek-chat-v3.1:free",
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 2149,
+              "workflow_id": "wf-02149",
+              "node": "OpenRouter Chat Model1",
+              "json_path": "workflow.nodes[2].parameters",
+              "value": {
+                "model": "deepseek/deepseek-chat-v3.1:free",
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Run a workflow every minute to fetch new Outlook emails, categorize them using GPT-4o via OpenRouter, and move them to the appropriate folders based on AI analysis.",
+          "after": "Run a workflow every minute to fetch new Outlook emails, categorize them using DeepSeek Chat v3.1 via OpenRouter, and move them to the appropriate folders based on AI analysis."
+        }
+      }
+    },
+    {
+      "id": "wf-02150",
+      "action": "edit",
+      "reason": "The configured interval field is hours; daily clock time was invented.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 2150,
+              "workflow_id": "wf-02150",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "hours"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 12:00 AM, retrieve unlabeled Gmail threads and categorize them using labels defined in a Google Sheet. Use an AI model from OpenRouter with the deepseek-r1:free model to determine the best matching category label for each email. Fetch the category labels from the Google Sheet, create any missing labels in Gmail, and apply the assigned labels to the corresponding email threads. Process the emails in batches, looping through each item to ensure all are categorized. If a label does not exist, create it before applying it to the email thread.",
+          "after": "Every hour, retrieve unlabeled Gmail threads and categorize them using labels defined in a Google Sheet. Use an AI model from OpenRouter with the deepseek-r1:free model to determine the best matching category label for each email. Fetch the category labels from the Google Sheet, create any missing labels in Gmail, and apply the assigned labels to the corresponding email threads. Process the emails in batches, looping through each item to ensure all are categorized. If a label does not exist, create it before applying it to the email thread."
+        }
+      }
+    },
+    {
+      "id": "wf-02173",
+      "action": "edit",
+      "reason": "The concise request specifies GPT-4, whereas the saved model is gpt-4o-mini and the detailed request correctly names GPT-4o-mini. Schedule and NewsAPI → Sheets recipients → Gmail path otherwise align.",
+      "evidence": [
+        {
+          "origin": "sample#51",
+          "details": [
+            "Schedule is every 10 minutes; actual language-model value=gpt-4o-mini."
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create an automation that triggers every 10 minutes to fetch news headlines from NewsAPI, summarize them using GPT-4, and send personalized email digests to a Gmail list via Google Sheets.",
+          "after": "Create an automation that triggers every 10 minutes to fetch news headlines from NewsAPI, summarize them using GPT-4o-mini, and send personalized email digests to a Gmail list via Google Sheets."
+        }
+      }
+    },
+    {
+      "id": "wf-02546",
+      "action": "edit",
+      "reason": "Raw target confirms executeWorkflowTrigger, not manualTrigger. Command strings directly interpolate filenames/contents and no sanitization gate is visible, so detailed also makes an unsupported assurance that arbitrary command execution is impossible. Proposed correction removes both claims without changing the target.",
+      "evidence": [
+        {
+          "origin": "sample#42",
+          "details": [
+            "Non-MCP trigger is executeWorkflowTrigger with workflowInputs, not manualTrigger.",
+            "executeCommand strings interpolate filenames/contents; there is no visible command-sanitization gate to support the NL guarantee against arbitrary command execution.",
+            "MCP exposes read/write tool workflows plus create/list/search directory tools; switch handles read/write only."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Create an automation that triggers via an MCP server to handle file system operations like reading, writing, and creating directories based on client requests. When executed by another workflow, it routes the request to the appropriate tool. The MCP server listens for incoming requests and directs them to either read or write files, or perform directory operations. The automation uses execute command tools to securely interact with the file system, ensuring no arbitrary command execution is allowed. It supports both manual execution and incoming MCP client requests, with branching logic to determine whether to read, write, or perform directory operations based on the received command.",
+          "after": "Create an automation that triggers via an MCP server to handle file system operations like reading, writing, and creating directories based on client requests. When executed by another workflow, it routes the request to the appropriate tool. The MCP server listens for incoming requests and directs them to either read or write files, or perform directory operations. The automation uses command tools to perform the requested file-system operations. It supports both invocation by another workflow and incoming MCP client requests, with branching logic to determine whether to read, write, or perform directory operations based on the received command."
+        }
+      }
+    },
+    {
+      "id": "wf-02605",
+      "action": "hold",
+      "reason": "Actual target check: all 65 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-02605",
+          "raw_node_count": 65,
+          "empty_parameter_nodes": 65
+        }
+      ]
+    },
+    {
+      "id": "wf-02687",
+      "action": "hold",
+      "reason": "Raw chatTrigger confirms streaming mode, so that part is supported. Core agents/tools/logging align. However, both texts promise simultaneous branches and detailed guarantees logging cannot affect the response; saved executionOrder=v1 and a fan-out do not independently establish those runtime guarantees. Keep this as needs_target_review rather than certifying concurrency.",
+      "evidence": [
+        [
+          "Chat Message Received options.responseMode=streaming, so the streaming claim is supported.",
+          "Chat trigger fans out to Research Assistant Agent and Tag Question Topic; workflow settings.executionOrder=v1.",
+          "Both models are gemini-3.1-flash-lite; no guarantee of concurrent branch execution or isolation from logging failures was established."
+        ]
+      ]
+    },
+    {
+      "id": "wf-02832",
+      "action": "hold",
+      "reason": "Both requests describe gathering insights for the newly added YouTube channel, but the actual target fetches subscribers/recent video views for one hardcoded channel and combines them with the new row's email and update key. This is a concrete target/data-binding mismatch, not an omission in the concise request. Hold for target repair or intentional source clarification; no text-only correction is proposed. Actual primary parameters and all connections were checked; no runtime execution.",
+      "evidence": [
+        [
+          "Get info about channel URL contains the fixed ID UC_x5XG1OV2P6uZZ5FSM9Ttw, not a reference to the new Sheets row.",
+          "Get Channel Stats uses the preceding fixed channel result, and Get Recent Video Views follows those video IDs. SerpAPI email lookup and the matching Channel ID for Sheets update instead use $('New Channel Added').item.json['Channel ID'].",
+          "Raw rowAdded polling is everyMinute; all nine nodes form the chain shown in the digest."
+        ]
+      ]
+    },
+    {
+      "id": "wf-03369",
+      "action": "edit",
+      "reason": "Detailed names Gemini 2.5 Pro, following the display name, but actual modelName is models/gemini-3.1-pro-preview. Both GPT-4.1 steps and the every-24-hours/manual triggers otherwise match.",
+      "evidence": [
+        {
+          "origin": "sample#70",
+          "details": [
+            "Node named Gemini 2.5 Pro actually sets modelName=models/gemini-3.1-pro-preview.",
+            "Daily schedule is hoursInterval=24; both OpenAI modelId values are gpt-4.1."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Create an automation that triggers manually or runs every 24 hours to read TikTok posts from a Google Sheet, fetch fresh analytics via the Upload Post API, update the sheet with views and likes, read accumulated agent skills from the sheet, use Gemini 2.5 Pro to create an optimized carousel strategy based on all past data and skills, generate four 9:16 images with text via fal.ai, use GPT-4.1 to write TikTok descriptions, publish the carousel to TikTok via Upload Post, log the new post to the sheet, and use GPT-4.1 to analyze all data and update the skill file in the sheet.",
+          "after": "Create an automation that triggers manually or runs every 24 hours to read TikTok posts from a Google Sheet, fetch fresh analytics via the Upload Post API, update the sheet with views and likes, read accumulated agent skills from the sheet, use Google Gemini gemini-3.1-pro-preview to create an optimized carousel strategy based on all past data and skills, generate four 9:16 images with text via fal.ai, use GPT-4.1 to write TikTok descriptions, publish the carousel to TikTok via Upload Post, log the new post to the sheet, and use GPT-4.1 to analyze all data and update the skill file in the sheet."
+        }
+      }
+    },
+    {
+      "id": "wf-03393",
+      "action": "hold",
+      "reason": "Actual target check: all 10 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-03393",
+          "raw_node_count": 10,
+          "empty_parameter_nodes": 10
+        }
+      ]
+    },
+    {
+      "id": "wf-03575",
+      "action": "hold",
+      "reason": "Raw target confirms all Slack notification/approval steps and approval condition are disabled, while Shopify publication is enabled behind the bypass chain. Both texts promise a human approval gate and detailed promises timeout alerts, neither of which executes in this saved configuration. Do not treat restoring Shopify reachability as restoring the disabled approval gate.",
+      "evidence": [
+        [
+          "Notify Timeout in Slack, Send Render to Slack for Approval, Request Approval in Slack, and Check Slack Approval all have disabled=true.",
+          "Request Approval operation=sendAndWait but is disabled; Publish Product to Shopify remains enabled with resource=product, operation=update.",
+          "Successful-render main output traverses the disabled chain into Shopify publication under the ordinary bypass semantics."
+        ]
+      ]
+    },
+    {
+      "id": "wf-03617",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3617,
+              "workflow_id": "wf-03617",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3617,
+              "workflow_id": "wf-03617",
+              "node": "OpenAI Chat Model1",
+              "json_path": "workflow.nodes[2].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create an automation that runs every 6 hours, using GPT-4o and Google Nano Banana to generate consistent cinematic character videos, then sends images and videos via Telegram.",
+          "after": "Create an automation that runs every 6 hours, using GPT-4.1 mini and Google Nano Banana to generate consistent cinematic character videos, then sends images and videos via Telegram."
+        }
+      }
+    },
+    {
+      "id": "wf-03800",
+      "action": "edit",
+      "reason": "Only the success branch reaches the email sender; the failure report has no outgoing connection. The actual failure branch ends at Build Failure Report and does not feed Prepare Summary Email. | Both texts promise an emailed failure summary, but the complete displayed false branch ends at Fetch Docker Logs → Build Failure Report. Only the success branch reaches Combine Results → Prepare Summary Email → Dispatch Summary Email. Resolved equivalent review proposals using the source-backed wording.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3800,
+              "workflow_id": "wf-03800",
+              "json_path": "workflow.connections['Check Deployment Success']",
+              "value": {
+                "main": [
+                  [
+                    {
+                      "node": "Retrieve Container List",
+                      "type": "main",
+                      "index": 0
+                    }
+                  ],
+                  [
+                    {
+                      "node": "Fetch Docker Logs",
+                      "type": "main",
+                      "index": 0
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3800,
+              "workflow_id": "wf-03800",
+              "json_path": "workflow.connections['Build Failure Report']",
+              "value": null
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3800,
+              "workflow_id": "wf-03800",
+              "json_path": "workflow.connections['Fetch Docker Logs']",
+              "value": {
+                "main": [
+                  [
+                    {
+                      "node": "Build Failure Report",
+                      "type": "main",
+                      "index": 0
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "origin": "sample#29",
+          "details": [
+            "Check Deployment Success compares finalState with success.",
+            "False path is Fetch Docker Logs → Build Failure Report; Build Failure Report has no outgoing connection.",
+            "Only the true path reaches Combine Results → Prepare Summary Email → Dispatch Summary Email."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "When a new form is submitted, fetch the list of available Hostinger VPS instances, generate options for selection, display a form for the user to choose a target VPS and provide deployment metadata, set the selected VPS details, create deployment items, initiate the Docker deployment on Hostinger, extract the deployment action, wait 90 seconds, fetch the deployment status, parse the status, and check if the deployment was successful. If successful, retrieve the list of containers, format a success output, combine results, prepare a summary email, and dispatch it. If the deployment fails, fetch Docker logs and build a failure report to include in the summary email.",
+          "after": "When a new form is submitted, fetch the list of available Hostinger VPS instances, generate options for selection, display a form for the user to choose a target VPS and provide deployment metadata, set the selected VPS details, create deployment items, initiate the Docker deployment on Hostinger, extract the deployment action, wait 90 seconds, fetch the deployment status, parse the status, and check if the deployment was successful. If successful, retrieve the list of containers, format a success output, combine results, prepare a summary email, and dispatch it. If the deployment fails, fetch Docker logs and build a failure report."
+        },
+        "concise_request": {
+          "before": "When a form is submitted, fetch Hostinger VPS list, deploy Docker stack, check status, and email success or failure summary.",
+          "after": "When a form is submitted, fetch Hostinger VPS list, deploy Docker stack, check status, and email a success summary or prepare a failure report."
+        }
+      }
+    },
+    {
+      "id": "wf-03810",
+      "action": "edit",
+      "reason": "The configured interval field is hours; daily clock time was invented.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3810,
+              "workflow_id": "wf-03810",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[1].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "hours"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 10:00 AM, read domain URLs from a Google Sheet, preprocess each URL, split them into batches, fetch website HTML content, wait to avoid rate limits, analyze the HTML for e-commerce platform and technology stack signatures, then update the Google Sheet with the detection results. If triggered manually, perform the same steps. Process each domain row by normalizing the URL, making an HTTP request to fetch the website content, waiting for a short period between requests, running code to detect technologies, and updating the original Google Sheet with the enhanced detection results.",
+          "after": "Every hour, read domain URLs from a Google Sheet, preprocess each URL, split them into batches, fetch website HTML content, wait to avoid rate limits, analyze the HTML for e-commerce platform and technology stack signatures, then update the Google Sheet with the detection results. If triggered manually, perform the same steps. Process each domain row by normalizing the URL, making an HTTP request to fetch the website content, waiting for a short period between requests, running code to detect technologies, and updating the original Google Sheet with the enhanced detection results."
+        }
+      }
+    },
+    {
+      "id": "wf-03862",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3862,
+              "workflow_id": "wf-03862",
+              "node": "OpenAI GPT Model",
+              "json_path": "workflow.nodes[3].parameters",
+              "value": {
+                "builtInTools": {},
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-5-mini"
+                },
+                "options": {
+                  "maxTokens": 2000,
+                  "temperature": 0.2
+                }
+              }
+            },
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 3862,
+              "workflow_id": "wf-03862",
+              "node": "OCR & Image Analysis",
+              "json_path": "workflow.nodes[4].parameters",
+              "value": {
+                "binaryPropertyName": "images",
+                "inputType": "base64",
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-5-mini"
+                },
+                "operation": "analyze",
+                "options": {
+                  "detail": "high",
+                  "maxTokens": 1000
+                },
+                "resource": "image",
+                "text": "Extract all text from this image and describe any diagrams, charts, or visual elements in detail."
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger a webhook to process multi-modal submissions using OpenAI GPT-4, Whisper, and vector search to detect plagiarism in documents, audio, and images.",
+          "after": "Trigger a webhook to process multi-modal submissions using OpenAI GPT-5 mini, Whisper, and vector search to detect plagiarism in documents, audio, and images."
+        }
+      }
+    },
+    {
+      "id": "wf-03915",
+      "action": "edit",
+      "reason": "Actual Evaluate Dispatch Rules code computes snowHit, iceHit and needs_dispatch from thresholds. GPT-4o-mini is only attached to Write Dispatch Briefs and receives sites already selected by those rules. Both requests wrongly assign threshold evaluation to the model. The two omitted nodes are harmless noOps.",
+      "evidence": [
+        {
+          "origin": "sample#136",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-03915",
+            "raw_node_count": 42,
+            "empty_parameter_nodes": 2
+          }
+        },
+        {
+          "origin": "sample#136",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-03915",
+            "raw_node_count": 42,
+            "empty_parameter_nodes": 2
+          }
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "I need an automation that triggers daily and every 3 hours using Open-Meteo, evaluates snow/ice forecasts with GPT-4o-mini, sends Gmail dispatch briefs and notices, and handles crew confirmations and invalid rows.",
+          "after": "I need an automation that triggers daily and every 3 hours using Open-Meteo, evaluates snow/ice forecasts against property thresholds, uses GPT-4o-mini to write dispatch briefs, sends Gmail notices, and handles crew confirmations and invalid rows."
+        },
+        "detailed_request": {
+          "before": "I need an automation that triggers daily at 7 AM and every 3 hours using Asia/Jakarta timezone, pulls weather data from Open-Meteo, evaluates snow and ice conditions against property thresholds using GPT-4o-mini, sends Gmail dispatch briefs and notices to crews and property contacts, handles crew confirmation callbacks, and manages invalid rows from Google Sheets. The workflow should check for valid site rows, fetch hourly forecasts, determine if dispatch is needed, generate AI-powered dispatch briefs, and send follow-up emails for unconfirmed dispatches. It should also log dispatch actions and invalid rows in Google Sheets, and use Telegram for notifications. The automation should handle parallel evaluations and merges of site data, and send emails for invalid rows, unconfirmed dispatches, and confirmation readiness.",
+          "after": "I need an automation that triggers daily at 7 AM and every 3 hours using Asia/Jakarta timezone, pulls weather data from Open-Meteo, evaluates snow and ice conditions against property thresholds with code, uses GPT-4o-mini to write dispatch briefs, sends Gmail notices to crews and property contacts, handles crew confirmation callbacks, and manages invalid rows from Google Sheets. The workflow should check for valid site rows, fetch hourly forecasts, determine if dispatch is needed, generate AI-powered dispatch briefs, and send follow-up emails for unconfirmed dispatches. It should also log dispatch actions and invalid rows in Google Sheets, and use Telegram for notifications. The automation should handle parallel evaluations and merges of site data, and send emails for invalid rows, unconfirmed dispatches, and confirmation readiness."
+        }
+      }
+    },
+    {
+      "id": "wf-03971",
+      "action": "edit",
+      "reason": "Both texts say manual initiation, but the saved trigger is executeWorkflowTrigger named \"When Executed by Parent\". The digest itself labels this family manual, which likely explains the error; it is a parent-invoked subworkflow. \"OpenRouter - Writer\" is a node label, not a verified underlying model identifier.",
+      "evidence": [
+        {
+          "origin": "sample#19",
+          "details": [
+            "Trigger type=n8n-nodes-base.executeWorkflowTrigger, inputSource=passthrough, name=When Executed by Parent.",
+            "Connection runs parent trigger → Writer Agent → Parse Writer Output; OpenRouter model node attaches as the language model."
+          ]
+        },
+        {
+          "origin": "sample#19",
+          "details": [
+            "Trigger type=n8n-nodes-base.executeWorkflowTrigger, inputSource=passthrough, name=When Executed by Parent.",
+            "Connection runs parent trigger → Writer Agent → Parse Writer Output; OpenRouter model node attaches as the language model."
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Manually trigger a workflow that uses OpenRouter's Writer model to draft or revise a technical article, passing in the pipeline state, and returns the draft and word count.",
+          "after": "Trigger a workflow from its parent workflow that uses OpenRouter's Writer model to draft or revise a technical article, passing in the pipeline state, and returns the draft and word count."
+        },
+        "detailed_request": {
+          "before": "Manually trigger a workflow that uses OpenRouter's Writer model to draft or revise a technical article. The workflow receives the full pipeline state, including the brief, research, previous draft, reviewer feedback, and revision count. The Writer Agent, using the OpenRouter - Writer model, generates a 400-word draft or revises the previous draft based on the reviewer's feedback. After the draft is generated, the workflow parses the output to extract the draft and word count, then merges this information with the original trigger input to return the updated state with the current draft and word count.",
+          "after": "Trigger a workflow from its parent workflow that uses OpenRouter's Writer model to draft or revise a technical article. The workflow receives the full pipeline state, including the brief, research, previous draft, reviewer feedback, and revision count. The Writer Agent, using the OpenRouter - Writer model, generates a 400-word draft or revises the previous draft based on the reviewer's feedback. After the draft is generated, the workflow parses the output to extract the draft and word count, then merges this information with the original trigger input to return the updated state with the current draft and word count."
+        }
+      }
+    },
+    {
+      "id": "wf-04165",
+      "action": "hold",
+      "reason": "Actual source confirms active chatgpt-4o-latest and gpt-4o-mini attachments. The four omitted nodes are disabled alternative AI providers, not omitted live steps. The broad request agrees, but the 70-node code-heavy bot still needs a practical scope/dependency review; no full semantic approval or runtime success is claimed.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-04165",
+          "raw_node_count": 70,
+          "empty_parameter_nodes": 0
+        }
+      ]
+    },
+    {
+      "id": "wf-04193",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 4193,
+              "workflow_id": "wf-04193",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger on JotForm registration submissions, use GPT-4o to profile attendees, send personalized emails based on attendee type, and log data to Google Sheets.",
+          "after": "Trigger on JotForm registration submissions, use GPT-4.1 mini to profile attendees, send personalized emails based on attendee type, and log data to Google Sheets."
+        }
+      }
+    },
+    {
+      "id": "wf-04247",
+      "action": "hold",
+      "reason": "Actual MCP Code Tool has empty parameters and connects only as a tool to MCP Server Trigger. The approval/execution pipeline is separately entered by Webhook, with no MCP bridge to it. The request claims MCP calls execute that pipeline, which the configured target does not implement. The three omitted nodes are noOp response stubs. Hold for target repair.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-04247",
+          "raw_node_count": 20,
+          "empty_parameter_nodes": 5
+        }
+      ]
+    },
+    {
+      "id": "wf-04482",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 4482,
+              "workflow_id": "wf-04482",
+              "node": "OpenAI GPT-4o1",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {
+                  "maxTokens": 4096,
+                  "temperature": 0.3
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "I need an automation that triggers when I receive a LINE message, routes text messages directly to an AI agent and image messages through a download step before sending them to the same AI agent. The AI agent, using OpenAI GPT-4o1, should extract structured order details from both text and image content, maintain a chat history memory buffer, and then append the extracted data to a Google Sheets spreadsheet. After processing, the automation should reply via LINE to confirm the order details with the user. The workflow should handle both text and image inputs seamlessly, ensuring that all order data is captured and stored automatically without manual intervention.",
+          "after": "I need an automation that triggers when I receive a LINE message, routes text messages directly to an AI agent and image messages through a download step before sending them to the same AI agent. The AI agent, using OpenAI GPT-4.1 mini, should extract structured order details from both text and image content, maintain a chat history memory buffer, and then append the extracted data to a Google Sheets spreadsheet. After processing, the automation should reply via LINE to confirm the order details with the user. The workflow should handle both text and image inputs seamlessly, ensuring that all order data is captured and stored automatically without manual intervention."
+        }
+      }
+    },
+    {
+      "id": "wf-04532",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 4532,
+              "workflow_id": "wf-04532",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 4532,
+              "workflow_id": "wf-04532",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "When a Telegram message is received, authenticate the user, generate a session ID, fetch Bitget market data using GPT-4o-mini, split long messages, and send the results back via Telegram.",
+          "after": "When a Telegram message is received, authenticate the user, generate a session ID, fetch Bitget market data using GPT-4.1 mini, split long messages, and send the results back via Telegram."
+        },
+        "detailed_request": {
+          "before": "When a new Telegram message is received, authenticate the user by replacing their Telegram ID, generate a session ID, and use the Bitget AI Agent powered by GPT-4o-mini to fetch real-time market data from Bitget's Spot Market API. The AI agent uses tools like the Historical Candles, Klines, Order Book Depth, Recent Trades, and Ticker (24h Stats) APIs to retrieve data. The fetched data is processed and formatted by the AI agent, and if the message exceeds 4000 characters, it is split into smaller parts. The final formatted messages are sent back to the user on Telegram. The workflow uses a simple memory buffer for session context and does not include any error handling or notifications beyond the described steps.",
+          "after": "When a new Telegram message is received, authenticate the user by replacing their Telegram ID, generate a session ID, and use the Bitget AI Agent powered by GPT-4.1 mini to fetch real-time market data from Bitget's Spot Market API. The AI agent uses tools like the Historical Candles, Klines, Order Book Depth, Recent Trades, and Ticker (24h Stats) APIs to retrieve data. The fetched data is processed and formatted by the AI agent, and if the message exceeds 4000 characters, it is split into smaller parts. The final formatted messages are sent back to the user on Telegram. The workflow uses a simple memory buffer for session context and does not include any error handling or notifications beyond the described steps."
+        }
+      }
+    },
+    {
+      "id": "wf-04960",
+      "action": "edit",
+      "reason": "The detailed first sentence says five models independently generate answers, but the digest has four answer models and Deepseek R1 only as final analyst; the next sentence itself says four. Narrow independent answering to the four listed answer models and keep Deepseek synthesis.",
+      "evidence": [
+        {
+          "origin": "sample#106",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-04960",
+            "raw_node_count": 19,
+            "empty_parameter_nodes": 0,
+            "checked_detail": "Chat Trigger has four outgoing Answer Agent edges; Deepseek R1 attaches to Final Analysis Agent"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Set up an automation that captures user questions through a chat interface and uses five distinct AI models hosted on OpenRouter—Gemini 2.0 Flash, Gemma 3n, Llama 3.2, Mistral Nemo, and Deepseek R1—to independently generate answers. The workflow should run in the Europe/Amsterdam timezone and parallelize the four model responses to user questions. After generating answers, the workflow should merge the responses into a unified dataset and then use a peer review system where each model reviews the others' answers. Finally, the Deepseek R1 model should analyze the aggregated responses and reviews to produce a refined, consensus-based answer. The automation should not include any error handling, logging, or notifications beyond the described steps.",
+          "after": "Set up an automation that captures user questions through a chat interface and uses four AI models hosted on OpenRouter—Gemini 2.0 Flash, Gemma 3n, Llama 3.2, and Mistral Nemo—to independently generate answers. The workflow should run in the Europe/Amsterdam timezone and parallelize the four model responses to user questions. After generating answers, the workflow should merge the responses into a unified dataset and then use a peer review system where each model reviews the others' answers. Finally, the Deepseek R1 model should analyze the aggregated responses and reviews to produce a refined, consensus-based answer. The automation should not include any error handling, logging, or notifications beyond the described steps."
+        }
+      }
+    },
+    {
+      "id": "wf-05091",
+      "action": "edit",
+      "reason": "The weekly cron is 0 10 * * 1: Monday at 10:00. | The detailed request schedules the weekly report on Sunday at 10:00, but cron 0 10 * * 1 is Monday at 10:00. The weekday 09:00 generation schedule agrees. Other compressed branches still require target-level verification.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 5091,
+              "workflow_id": "wf-05091",
+              "node": "Weekly Performance Report Trigger",
+              "json_path": "workflow.nodes[1].parameters.rule.interval",
+              "value": [
+                {
+                  "expression": "0 10 * * 1",
+                  "field": "cronExpression"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "origin": "sample#89",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-05091",
+            "raw_node_count": 28,
+            "empty_parameter_nodes": 0,
+            "checked_detail": "Weekly Performance Report Trigger expression = 0 10 * * 1"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Set up an automation that triggers daily at 9:00 AM Monday through Friday to generate 3 Japanese Twitter posts using GPT-4. Use the OpenAI API to create brand voice profiles and get cultural context, then generate content options. Parse each option and run a quality scoring process with GPT-4. If a post is approved, update Notion with the approved status and post it to Twitter. If rejected, update Notion with the rejection. If improvement is needed, automatically refine the content and re-score. Also, generate a weekly performance report on Sunday at 10:00 AM and send it via email. Use Notion to track all approved, rejected, and improved posts, and handle any branching decisions based on risk assessment and approval status.",
+          "after": "Set up an automation that triggers daily at 9:00 AM Monday through Friday to generate 3 Japanese Twitter posts using GPT-4. Use the OpenAI API to create brand voice profiles and get cultural context, then generate content options. Parse each option and run a quality scoring process with GPT-4. If a post is approved, update Notion with the approved status and post it to Twitter. If rejected, update Notion with the rejection. If improvement is needed, automatically refine the content and re-score. Also, generate a weekly performance report on Monday at 10:00 AM and send it via email. Use Notion to track all approved, rejected, and improved posts, and handle any branching decisions based on risk assessment and approval status."
+        }
+      }
+    },
+    {
+      "id": "wf-05114",
+      "action": "edit",
+      "reason": "The detailed request says processing stops when no new profiles are found. The saved false branch of Check for New Profiles loops back to the batch node, so it continues with remaining batches. Correct that stopping condition; the API error termination path otherwise agrees.",
+      "evidence": [
+        {
+          "origin": "sample#118",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-05114",
+            "raw_node_count": 14,
+            "empty_parameter_nodes": 1,
+            "checked_detail": "Check for New Profiles false output -> Batch Process 50 Pages"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Set up an automation that starts manually, reads search criteria from a Google Sheets tab, filters active/eligible rows, creates paginated search queries, and processes them in batches of 50 pages. Use the Serper API to perform LinkedIn profile searches, wait for rate limits, extract profile data, deduplicate by URL, compare against existing profiles in the sheet, and append only new profiles back to the Google Sheets document. If an error occurs during the API call, the workflow should terminate. The process should loop until all batches are processed or no new profiles are found.",
+          "after": "Set up an automation that starts manually, reads search criteria from a Google Sheets tab, filters active/eligible rows, creates paginated search queries, and processes them in batches of 50 pages. Use the Serper API to perform LinkedIn profile searches, wait for rate limits, extract profile data, deduplicate by URL, compare against existing profiles in the sheet, and append only new profiles back to the Google Sheets document. If an error occurs during the API call, the workflow should terminate. The process should continue through all batches, skipping the append step when a batch contains no new profiles."
+        }
+      }
+    },
+    {
+      "id": "wf-05164",
+      "action": "hold",
+      "reason": "Actual agent prompt explicitly permits inventing a plausible hiring role and has no research tool, while detailed promises timely factual company hiring/funding research. The raw target therefore does not support the claimed real-time research capability. Quarantine or revisit the target/intent together; no narrow text patch is proposed.",
+      "evidence": [
+        [
+          "Research Company Context prompt explicitly instructs the model to make up a plausible hiring role if it cannot find one; there is no attached research tool.",
+          "Octave runtimeContextStep1 says they are hiring a role from that agent output; the Anthropic model selector is a placeholder."
+        ]
+      ]
+    },
+    {
+      "id": "wf-05344",
+      "action": "edit",
+      "reason": "Actual target confirms Gemini is attached to Classify Emails, while InfraNodus HTTP endpoints build graphs, summaries and questions. Gmail sends the summary/questions alongside Telegram. The two excluded nodes are disabled form/schedule triggers, not hidden active behavior. Correct service responsibilities and the detailed output list.",
+      "evidence": [
+        {
+          "origin": "sample#78",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-05344",
+            "raw_node_count": 27,
+            "empty_parameter_nodes": 1
+          }
+        },
+        {
+          "origin": "sample#78",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-05344",
+            "raw_node_count": 27,
+            "empty_parameter_nodes": 1
+          }
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create a workflow that manually triggers, filters Gmail emails using criteria, processes content with Google Gemini, generates visual summaries and knowledge graphs, and sends insights via Telegram.",
+          "after": "Create a workflow that manually triggers, filters Gmail emails using criteria, uses Google Gemini for email classification, generates summaries and knowledge graphs with InfraNodus, and sends insights through Telegram and Gmail."
+        },
+        "detailed_request": {
+          "before": "Set up an automation that manually triggers, filters Gmail emails based on user-specified search criteria and labels, processes the content using Google Gemini's gemini-2.5-flash-preview-04-17 model to generate summaries and knowledge graphs, and sends the insights and graph links via Telegram. The workflow should include conditional branches to decide whether to analyze email snippets or full messages, use AI to filter emails further, and clean text for processing. It should also handle parallel processing for question generation and organize the final output for sending via Telegram.",
+          "after": "Set up an automation that manually triggers, filters Gmail emails based on user-specified search criteria and labels, uses Google Gemini's gemini-2.5-flash-preview-04-17 model to classify emails, generates knowledge graphs and summaries with InfraNodus, and sends insights and graph links through Telegram and Gmail. The workflow should include conditional branches to decide whether to analyze email snippets or full messages, use AI to filter emails further, and clean text for processing. Generate insight questions with InfraNodus, then send the summary, graph link, and questions through the configured Telegram and Gmail outputs."
+        }
+      }
+    },
+    {
+      "id": "wf-05647",
+      "action": "edit",
+      "reason": "The configured cron is 0 8 * * 1, a Monday schedule rather than all weekdays.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 5647,
+              "workflow_id": "wf-05647",
+              "node": "Poll Vendor Pricing Weekly",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "expression": "0 8 * * 1",
+                  "field": "cronExpression"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Every day at 8 AM on weekdays and on webhook triggers, normalize vendor pricing data, analyze with Python to flag high-priority opportunities, generate ranked negotiation strategies using GPT-4, format the report, and send the recommendation to the procurement team via SendGrid while logging results to Google Sheets.",
+          "after": "Every Monday at 8 AM and on webhook triggers, normalize vendor pricing data, analyze with Python to flag high-priority opportunities, generate ranked negotiation strategies using GPT-4, format the report, and send the recommendation to the procurement team via SendGrid while logging results to Google Sheets."
+        }
+      }
+    },
+    {
+      "id": "wf-05679",
+      "action": "hold",
+      "reason": "Actual target check: all 16 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-05679",
+          "raw_node_count": 16,
+          "empty_parameter_nodes": 16
+        }
+      ]
+    },
+    {
+      "id": "wf-05693",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 5693,
+              "workflow_id": "wf-05693",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 5693,
+              "workflow_id": "wf-05693",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create a workflow that triggers on Telegram messages, authenticates users, fetches KuCoin market data using GPT-4o mini, and sends structured reports back via Telegram.",
+          "after": "Create a workflow that triggers on Telegram messages, authenticates users, fetches KuCoin market data using GPT-4.1 mini, and sends structured reports back via Telegram."
+        },
+        "detailed_request": {
+          "before": "Set up an automation that triggers when a user sends a message to a Telegram bot, authenticates the user by replacing their Telegram ID, assigns a session ID for conversation continuity, and uses an AI agent powered by GPT-4o mini to fetch real-time KuCoin Spot Market data. The AI agent should use tools like 24h Stats, Average Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from the KuCoin API. If the response exceeds 4000 characters, split it into smaller messages and send them back to the user via Telegram. Ensure the workflow uses memory to maintain session context and handles all API requests securely.",
+          "after": "Set up an automation that triggers when a user sends a message to a Telegram bot, authenticates the user by replacing their Telegram ID, assigns a session ID for conversation continuity, and uses an AI agent powered by GPT-4.1 mini to fetch real-time KuCoin Spot Market data. The AI agent should use tools like 24h Stats, Average Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from the KuCoin API. If the response exceeds 4000 characters, split it into smaller messages and send them back to the user via Telegram. Ensure the workflow uses memory to maintain session context and handles all API requests securely."
+        }
+      }
+    },
+    {
+      "id": "wf-05948",
+      "action": "edit",
+      "reason": "The explicit final schedule entry is 20:10, not 20:00. | The saved schedule and concise request end at 20:10, but the detailed request ends at 20:00. Correct that one time. The photo/caption/Instagram/update sequence otherwise agrees.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 5948,
+              "workflow_id": "wf-05948",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "triggerAtHour": 14,
+                  "triggerAtMinute": 10
+                },
+                {
+                  "triggerAtHour": 18,
+                  "triggerAtMinute": 10
+                },
+                {
+                  "triggerAtHour": 20,
+                  "triggerAtMinute": 10
+                },
+                {
+                  "triggerAtHour": 11,
+                  "triggerAtMinute": 40
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "origin": "sample#101",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-05948",
+            "raw_node_count": 11,
+            "empty_parameter_nodes": 1,
+            "checked_detail": "Four daily intervals end at hour=20, minute=10"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Build a flow that triggers daily at 11:40, 14:10, 18:10, and 20:00 to select the next unposted photo from a Lightroom data table. Sort and limit the results to one photo, then use Anthropic's Claude-sonnet-4-5-20250929 model to generate an Instagram caption based on the photo's ALT text and EXIF metadata. Fetch an Instagram access token from the Graph API, retrieve the Instagram ID, create a media container, and publish the photo. Finally, update the data table to mark the photo as posted.",
+          "after": "Build a flow that triggers daily at 11:40, 14:10, 18:10, and 20:10 to select the next unposted photo from a Lightroom data table. Sort and limit the results to one photo, then use Anthropic's Claude-sonnet-4-5-20250929 model to generate an Instagram caption based on the photo's ALT text and EXIF metadata. Fetch an Instagram access token from the Graph API, retrieve the Instagram ID, create a media container, and publish the photo. Finally, update the data table to mark the photo as posted."
+        }
+      }
+    },
+    {
+      "id": "wf-05985",
+      "action": "edit",
+      "reason": "The source trigger explicitly says executeWorkflowTrigger / When Executed by Another Workflow. The concise labels it manual and detailed says \"runs manually when executed by another workflow\". The remaining attachments-analysis → GPT-5.5 tool agent → Slack flow aligns, although probe_url is not named.",
+      "evidence": [
+        {
+          "origin": "sample#27",
+          "details": [
+            "Trigger type=executeWorkflowTrigger, name=When Executed by Another Workflow.",
+            "attachmentsAnalyzer onError=continueErrorOutput; second output routes through empty-attachments fallback into Merge. Model value=gpt-5.5."
+          ]
+        },
+        {
+          "origin": "sample#27",
+          "details": [
+            "Trigger type=executeWorkflowTrigger, name=When Executed by Another Workflow.",
+            "attachmentsAnalyzer onError=continueErrorOutput; second output routes through empty-attachments fallback into Merge. Model value=gpt-5.5."
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Run a manual workflow that triggers an AI agent to investigate CI/CD failures in Slack using GPT-5.5, Gitlab, Grafana, Slack, and k8s tools.",
+          "after": "Run a workflow invoked by another workflow that triggers an AI agent to investigate CI/CD failures in Slack using GPT-5.5, Gitlab, Grafana, Slack, and k8s tools."
+        },
+        "detailed_request": {
+          "before": "Design an automation that runs manually when executed by another workflow. It should call an 'attachmentsAnalyzer' workflow, process its outputs, set variables, and then run an AI agent using the OpenAI GPT-5.5 model. The AI agent should use tools from Gitlab, Grafana, Slack, and k8s to investigate CI/CD failures reported in Slack. After the AI agent completes its analysis, the workflow should send a message back to Slack with the results. The automation should handle both successful and empty attachment outputs from the 'attachmentsAnalyzer' workflow and merge them before proceeding to the AI agent.",
+          "after": "Design an automation that runs when executed by another workflow. It should call an 'attachmentsAnalyzer' workflow, process its outputs, set variables, and then run an AI agent using the OpenAI GPT-5.5 model. The AI agent should use tools from Gitlab, Grafana, Slack, and k8s to investigate CI/CD failures reported in Slack. After the AI agent completes its analysis, the workflow should send a message back to Slack with the results. The automation should handle both successful and empty attachment outputs from the 'attachmentsAnalyzer' workflow and merge them before proceeding to the AI agent."
+        }
+      }
+    },
+    {
+      "id": "wf-06004",
+      "action": "hold",
+      "reason": "Actual target check: all 19 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06004",
+          "raw_node_count": 19,
+          "empty_parameter_nodes": 19
+        }
+      ]
+    },
+    {
+      "id": "wf-06054",
+      "action": "edit",
+      "reason": "Raw Edit Image parameters confirm operation=information, not an image-modification operation. Actual connections show the other nine nodes are disconnected drafts, not missing editing actions. Detailed should say image information retrieval; target also contains a large base64 literal and needs independent eligibility/length handling.",
+      "evidence": [
+        {
+          "origin": "sample#39",
+          "details": [
+            "Edit Image parameters.operation=information; no disabled flag.",
+            "Only two short connected paths exist in raw connections; extra AI/file nodes are disconnected drafts.",
+            "The manual conversion path includes a long base64 literal, so target length/eligibility also needs attention."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Manually trigger a workflow that edits binary data fields and converts files, using form submissions and manual triggers to manipulate and process binary data. When triggered manually, the workflow should first edit specific fields of the binary data using the 'Edit Fields2' step, then convert the edited data into a binary file using the 'Convert to File2' step. Additionally, when a form submission is received, the workflow should process the binary data by first editing its fields using the 'Edit Fields1' step, then applying image editing operations using the 'Edit Image' step. The workflow should be designed to handle binary data input, manipulate its properties, and convert it into a usable file format as needed.",
+          "after": "Manually trigger a workflow that edits binary data fields and converts files, using form submissions and manual triggers to manipulate and process binary data. When triggered manually, the workflow should first edit specific fields of the binary data using the 'Edit Fields2' step, then convert the edited data into a binary file using the 'Convert to File2' step. Additionally, when a form submission is received, the workflow should process the binary data by first editing its fields using the 'Edit Fields1' step, then retrieving image information using the 'Edit Image' step. The workflow should be designed to handle binary data input, manipulate its properties, and convert it into a usable file format as needed."
+        }
+      }
+    },
+    {
+      "id": "wf-06097",
+      "action": "hold",
+      "reason": "The request promises GPT-4o Vision, but the target explicitly selects a private fine-tuned gpt-3.5-turbo model and supplies the media URL only inside ordinary text messages. Do not repair this by inventing a different model in the target or by calling that private model GPT-4o.",
+      "evidence": [
+        [
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 6097,
+            "workflow_id": "wf-06097",
+            "node": "GPT-4o Vision - MLS Analysis",
+            "json_path": "workflow.nodes[6].parameters",
+            "value": {
+              "messages": {
+                "values": [
+                  {
+                    "content": "You are a licensed real estate appraiser and MLS listing specialist. Your job is to analyse property photos and produce structured, MLS-compliant descriptions. Return ONLY a valid JSON object — no markdown, no preamble.",
+                    "role": "system"
+                  },
+                  {
+                    "content": "=Analyse this property photo for a real estate MLS listing.\n\nPhoto URL: {{ $json.cdnUrl }}\nProperty Type: {{ $json.propertyType }}\nAddress: {{ $json.address }}\nAgent-provided room label (may be empty): {{ $json.photoLabel || 'Not provided' }}\nIs video walkthrough: {{ $json.isVideo }}\n\nReturn ONLY this JSON:\n{\n  \"roomType\": \"Exact room name: Kitchen, Master Bedroom, Living Room, Exterior Front, Backyard, Bathroom, Garage, etc.\",\n  \"conditionScore\": 8,\n  \"conditionLabel\": \"Excellent | Good | Fair | Poor\",\n  \"mlsDescription\": \"2-3 sentence MLS-ready room description using professional real estate language\",\n  \"featureTags\": [\"hardwood floors\", \"crown molding\", \"natural light\"],\n  \"pricingSignals\": [\"premium finishes\", \"updated appliances\"],\n  \"lightingType\": \"Natural | Artificial | Mixed\",\n  \"lightingQuality\": \"Poor | Fair | Good | Excellent\",\n  \"altText\": \"SEO-optimised alt text for this photo\",\n  \"isExterior\": false,\n  \"featuredImageScore\": 7,\n  \"renovationVisible\": false,\n  \"estimatedRenovationAge\": \"5-10 years | Recent | Original | Unknown\"\n}"
+                  }
+                ]
+              },
+              "modelId": {
+                "__rl": true,
+                "mode": "list",
+                "value": "ft:gpt-3.5-turbo-0125:bar-juice::91x6k9Fc"
+              },
+              "options": {
+                "maxTokens": 700,
+                "temperature": 0.3
+              }
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "wf-06184",
+      "action": "hold",
+      "reason": "Actual excluded nodes are four noOp terminals, not hidden actions. The two minute schedules and Telegram/Sheets architecture agree, but the 100-node target contains many opaque condition/code branches. Keep as a complex review hold until its target/token scope is decided; no contradiction is inferred from noOps alone.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06184",
+          "raw_node_count": 100,
+          "empty_parameter_nodes": 5
+        }
+      ]
+    },
+    {
+      "id": "wf-06188",
+      "action": "edit",
+      "reason": "Actual If condition compares the original WhatsApp message type to audio. Detailed instead branches on whether the agent requires a response and says no-response sends confirmation. This changes the decision rule. Raw target confirms audio generation/upload/send on true and text send on false, with disabled memory as the sole filtered node.",
+      "evidence": [
+        {
+          "origin": "sample#73",
+          "details": [
+            "If condition leftValue references WhatsApp Trigger.messages[0].type, equals audio.",
+            "True output → OpenAI audio → formatting → WhatsApp media upload → send; false output → WhatsApp text send.",
+            "Agent model value=gpt-4-turbo-preview; the omitted twentieth node is disabled Simple Memory."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Build a flow that triggers on incoming WhatsApp messages, splits the flow based on message type, uses OpenAI to transcribe audio messages, analyzes intent with an AI email agent, manages emails via Gmail tools, and sends confirmation or summary messages back via WhatsApp. When a message is received, split the flow into voice or text branches. For voice messages, transcribe them using OpenAI, then use the AI email agent to interpret the message, access contact data, and manage emails by creating drafts or sending emails via Gmail. For text messages, process them directly through the AI email agent. After processing, if the AI agent requires a response, generate it using OpenAI, format it, and send it back via WhatsApp. If no response is needed, send a confirmation message. Ensure all actions are performed using the specified tools and models.",
+          "after": "Build a flow that triggers on incoming WhatsApp messages, splits the flow based on message type, uses OpenAI to transcribe audio messages, analyzes intent with an AI email agent, manages emails via Gmail tools, and sends confirmation or summary messages back via WhatsApp. When a message is received, split the flow into voice or text branches. For voice messages, transcribe them using OpenAI, then use the AI email agent to interpret the message, access contact data, and manage emails by creating drafts or sending emails via Gmail. For text messages, process them directly through the AI email agent. After processing, if the original WhatsApp message was audio, generate an audio response using OpenAI, format and upload it, and send it through WhatsApp. Otherwise, send a text response through WhatsApp. Ensure all actions are performed using the specified tools and models."
+        }
+      }
+    },
+    {
+      "id": "wf-06286",
+      "action": "edit",
+      "reason": "The detailed request promises retries if any step fails, but the recorded loops cover BrowserAct start/status requests only; no retry from AI processing, JavaScript or Telegram is shown. Narrow the statement to those two polling loops. The main Gemini/Telegram goal otherwise agrees.",
+      "evidence": [
+        {
+          "origin": "sample#90",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-06286",
+            "raw_node_count": 13,
+            "empty_parameter_nodes": 1
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "I need an automation that starts with a manual trigger to initiate scraping job listings from the web using the BrowserAct API. After the initial HTTP request, the workflow should periodically check the status of the scraping task until it's complete. Once the job data is successfully retrieved, the workflow should use Google Gemini AI to analyze and match the job listings against my resume. If the AI identifies relevant matches, the workflow should process the results with a JavaScript code step and then send a text message via Telegram with the job details. If any step fails or the scraping task isn't complete, the workflow should wait and retry the relevant HTTP request until it succeeds. The AI should use both the Gemini and Gemini Backup models for redundancy, and the structured output parser should ensure the results are formatted correctly for the final Telegram message.",
+          "after": "I need an automation that starts with a manual trigger to initiate scraping job listings from the web using the BrowserAct API. After the initial HTTP request, the workflow should periodically check the status of the scraping task until it's complete. Once the job data is successfully retrieved, the workflow should use Google Gemini AI to analyze and match the job listings against my resume. If the AI identifies relevant matches, the workflow should process the results with a JavaScript code step and then send a text message via Telegram with the job details. If starting the scraping task fails, or the task status is not yet finished, wait and retry the relevant BrowserAct request. The AI should use both the Gemini and Gemini Backup models for redundancy, and the structured output parser should ensure the results are formatted correctly for the final Telegram message."
+        }
+      }
+    },
+    {
+      "id": "wf-06298",
+      "action": "edit",
+      "reason": "Concise says to post social-media updates directly to Twitter, but the recorded Twitter operation is directMessage and the detailed request explicitly sends a direct message. These are different user-visible outcomes; the concise should say direct message. The sequential OpenRouter-agent/Sheets flow otherwise aligns. Resolved equivalent review proposals using the source-backed wording.",
+      "evidence": [
+        "Create Direct Message has parameters.resource=directMessage and text=$json.output; it is the final action."
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger a webhook to receive meal data, use AI agents to analyze menus, track costs, manage leftovers, log nutrition, and post social media updates directly to Twitter via Google Sheets.",
+          "after": "Trigger a webhook to receive meal data, use AI agents to analyze menus, track costs, manage leftovers, log nutrition, record results in Google Sheets, and send a Twitter direct message."
+        }
+      }
+    },
+    {
+      "id": "wf-06320",
+      "action": "hold",
+      "reason": "Actual target confirms source_mode==task_root routes true to Build Page Numbers/Get View Tasks and false to ClickUp - Get Root Task, the opposite of the detailed requirement. Hold for a decision about intended branch wiring; do not silently rewrite a sensible requirement to match a likely target bug.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06320",
+          "raw_node_count": 36,
+          "empty_parameter_nodes": 1,
+          "checked_detail": "IF - Task Root Mode: source_mode == task_root; main[0] -> Build Page Numbers; main[1] -> ClickUp - Get Root Task"
+        }
+      ]
+    },
+    {
+      "id": "wf-06321",
+      "action": "hold",
+      "reason": "Actual target contains 324 nodes, with 208 outside the saved executable digest, including disconnected stages 1-4 and external subworkflow calls. It is a multi-stage migration bundle, not a small verified standalone target. Hold for scope/dependency/length review; do not invent a repair from the compressed description.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06321",
+          "raw_node_count": 324,
+          "empty_parameter_nodes": 4
+        }
+      ]
+    },
+    {
+      "id": "wf-06473",
+      "action": "hold",
+      "reason": "Main hourly Shopify/Sheets/Gmail/Slack flow aligns. Raw configuration has an errorTrigger branch but no settings.errorWorkflow assignment, so the promised automatic handling of failures in this same workflow is not established. Hold or clarify error-workflow configuration before retaining that guarantee; no runtime was executed.",
+      "evidence": [
+        [
+          "Raw schedule is hourly; Shopify getAll, Sheets append, Gmail and Slack alert paths checked. Separate errorTrigger → Slack exists.",
+          "Actual settings omit errorWorkflow; the claim that failures in this same workflow automatically invoke that error trigger is not established by the saved configuration."
+        ]
+      ]
+    },
+    {
+      "id": "wf-06509",
+      "action": "edit",
+      "reason": "The detailed request says append the video results, but the video branch is Google Sheets appendOrUpdate. The image/text append branches and model assignments otherwise agree. Use append-or-update wording for the video branch.",
+      "evidence": [
+        {
+          "origin": "sample#77",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-06509",
+            "raw_node_count": 21,
+            "empty_parameter_nodes": 1,
+            "checked_detail": "Add as Type = Video.parameters.operation = appendOrUpdate"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Design an automation that manually triggers scraping of active Facebook ads using Apify, filters ads from pages with more than 5,000 likes, and routes ads into separate processing pipelines based on their creative type—video, image, or text. For video ads, loop through each ad, download the video, upload it to Dropbox, analyze it using Gemini (gemini-2.5-flash), and append the results to Google Sheets with the type marked as 'Video'. For image ads, loop through each ad, scrape the ad data, analyze the image using GPT-4o, generate a summary, and append the results to Google Sheets with the type marked as 'Image'. For text ads, loop through each ad, generate a summary using GPT-4.1, and append the results to Google Sheets with the type marked as 'Text'. Each loop includes a rate limit guard to ensure compliance with API usage limits.",
+          "after": "Design an automation that manually triggers scraping of active Facebook ads using Apify, filters ads from pages with more than 5,000 likes, and routes ads into separate processing pipelines based on their creative type—video, image, or text. For video ads, loop through each ad, download the video, upload it to Dropbox, analyze it using Gemini (gemini-2.5-flash), and append or update the results in Google Sheets with the type marked as 'Video'. For image ads, loop through each ad, scrape the ad data, analyze the image using GPT-4o, generate a summary, and append the results to Google Sheets with the type marked as 'Image'. For text ads, loop through each ad, generate a summary using GPT-4.1, and append the results to Google Sheets with the type marked as 'Text'. Each loop includes a rate limit guard to ensure compliance with API usage limits."
+        }
+      }
+    },
+    {
+      "id": "wf-06759",
+      "action": "hold",
+      "reason": "Actual model is gpt-4.1-mini, so the concise GPT-4 name has a narrow correction. However, Python - Detect GEO Gaps has no pythonCode body and the responseNode webhook has no response node. Hold the target; correcting the model name alone is not sufficient.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06759",
+          "raw_node_count": 14,
+          "empty_parameter_nodes": 3,
+          "checked_detail": "OpenAI Chat Model.model.value = gpt-4.1-mini; Python code missing"
+        }
+      ]
+    },
+    {
+      "id": "wf-06951",
+      "action": "hold",
+      "reason": "Actual target confirms Fetch Billing Data has no outgoing connections; only usage and support feed Merge All Data Sources. Both requests claim all three are merged. The Cron parameters are also empty, so daily frequency comes from the label rather than an explicit saved schedule. Hold the target rather than guessing missing connections/defaults.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-06951",
+          "raw_node_count": 14,
+          "empty_parameter_nodes": 6,
+          "checked_detail": "connections has no Fetch Billing Data output"
+        }
+      ]
+    },
+    {
+      "id": "wf-06963",
+      "action": "edit",
+      "reason": "Concise says the timeline is built with AI and appends predictions. Actual Extract Timeline/Parse & Build Rows code extracts observed ad titles, dates and platform values and formats rows, whereas detailed correctly describes that deterministic path. No AI model node is present.",
+      "evidence": [
+        {
+          "origin": "sample#66",
+          "details": [
+            "Extract Timeline full code (4,679 characters) was inspected: it reads observed titles/dates/platforms, builds timeline_rows and a textual summary; no model/API call.",
+            "Parse & Build Rows emits observed campaign_start/campaign_end/is_active values; no predictive model.",
+            "Schedule field=weeks, triggerAtDay=[1]."
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "I need an automation that runs weekly on Monday, reads competitor data from Google Sheets, searches ads on Facebook, Google, and LinkedIn using Adyntel, builds a timeline with AI, and appends predictions to a launch calendar in Google Sheets.",
+          "after": "I need an automation that runs weekly on Monday, reads competitor data from Google Sheets, searches ads on Facebook, Google, and LinkedIn using Adyntel, builds an ad-activity timeline, and appends the results to a launch calendar in Google Sheets."
+        }
+      }
+    },
+    {
+      "id": "wf-06978",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 6978,
+              "workflow_id": "wf-06978",
+              "node": "GPT-5 Mini Model",
+              "json_path": "workflow.nodes[2].parameters",
+              "value": {
+                "builtInTools": {},
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "cx/gpt-5.5"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Automatically run daily at 4pm to calculate a 24–26 hour window for 'tomorrow', fetch Google Calendar events in that window, identify likely client calls by keywords like discovery, call, meeting, or NCA, and exclude events already briefed. Use Firecrawl to scrape web pages and GPT-5 Mini Model to generate concise pre-call briefs with background, capacity signals, opening questions, and what to avoid. Check if a Google Drive folder exists for the client, create it if missing, and save the brief to the folder. Post a notification with the brief summary and Drive link to the ops Slack channel.",
+          "after": "Automatically run daily at 4pm to calculate a 24–26 hour window for 'tomorrow', fetch Google Calendar events in that window, identify likely client calls by keywords like discovery, call, meeting, or NCA, and exclude events already briefed. Use Firecrawl to scrape web pages and GPT-5.5 Model to generate concise pre-call briefs with background, capacity signals, opening questions, and what to avoid. Check if a Google Drive folder exists for the client, create it if missing, and save the brief to the folder. Post a notification with the brief summary and Drive link to the ops Slack channel."
+        }
+      }
+    },
+    {
+      "id": "wf-07250",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7250,
+              "workflow_id": "wf-07250",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7250,
+              "workflow_id": "wf-07250",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger on Telegram message, authenticate user, fetch real-time Gate.io crypto data via GPT-4o-mini, format and send response via Telegram.",
+          "after": "Trigger on Telegram message, authenticate user, fetch real-time Gate.io crypto data via GPT-4.1 mini, format and send response via Telegram."
+        },
+        "detailed_request": {
+          "before": "When a new message is received via Telegram, authenticate the user by replacing their Telegram ID, assign a session ID, and use the Gate AI Agent powered by OpenAI's GPT-4o-mini model to retrieve real-time cryptocurrency market data from Gate.io's REST v4 API. The agent uses tools like 24h Stats, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades to gather data. If the message exceeds 4000 characters, split it into parts before sending the formatted response back to the user via Telegram. The workflow uses memory to maintain session context and ensures the output is concise and suitable for Telegram messaging.",
+          "after": "When a new message is received via Telegram, authenticate the user by replacing their Telegram ID, assign a session ID, and use the Gate AI Agent powered by OpenAI's GPT-4.1 mini model to retrieve real-time cryptocurrency market data from Gate.io's REST v4 API. The agent uses tools like 24h Stats, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades to gather data. If the message exceeds 4000 characters, split it into parts before sending the formatted response back to the user via Telegram. The workflow uses memory to maintain session context and ensures the output is concise and suitable for Telegram messaging."
+        }
+      }
+    },
+    {
+      "id": "wf-07259",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7259,
+              "workflow_id": "wf-07259",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7259,
+              "workflow_id": "wf-07259",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Automatically fetch real-time OKX spot market data using GPT-4o-mini and send formatted updates to authenticated Telegram users.",
+          "after": "Automatically fetch real-time OKX spot market data using GPT-4.1 mini and send formatted updates to authenticated Telegram users."
+        },
+        "detailed_request": {
+          "before": "Automatically fetch real-time OKX spot market data from public REST API endpoints, process it with GPT-4o-mini to format and reason about the data, and send clean, human-readable updates to authenticated Telegram users. The workflow starts with a Telegram trigger that receives messages, authenticates users by replacing their Telegram ID, adds a session ID, and routes the request to an OKX AI agent. The AI agent uses tools like 24h Stats, Average/Mark Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from the OKX API, along with a calculator and thinking tool, to gather and analyze data. The formatted result is split into segments if it exceeds 4000 characters and sent back to the user via Telegram.",
+          "after": "Automatically fetch real-time OKX spot market data from public REST API endpoints, process it with GPT-4.1 mini to format and reason about the data, and send clean, human-readable updates to authenticated Telegram users. The workflow starts with a Telegram trigger that receives messages, authenticates users by replacing their Telegram ID, adds a session ID, and routes the request to an OKX AI agent. The AI agent uses tools like 24h Stats, Average/Mark Price, Best Bid/Ask, Klines, Order Book Depth, Price, and Recent Trades from the OKX API, along with a calculator and thinking tool, to gather and analyze data. The formatted result is split into segments if it exceeds 4000 characters and sent back to the user via Telegram."
+        }
+      }
+    },
+    {
+      "id": "wf-07507",
+      "action": "edit",
+      "reason": "Actual Field Mapping fans out independently to sentiment, classification and optional-image paths. Image Keyword Extraction does call qwen/qwen3-vl-4b, so the model is supported; the error is gating sentiment/classification on image presence and claiming fallback extraction when the no-image branch sets empty keywords.",
+      "evidence": [
+        {
+          "origin": "sample#92",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-07507",
+            "raw_node_count": 26,
+            "empty_parameter_nodes": 1
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "I need an automation that triggers when a Tally webhook is received, maps the raw feedback into normalized fields, and checks if an image URL is present. If so, fetch the image and use Qwen3-VL to analyze sentiment, classify feedback categories, and extract image keywords in parallel. Merge these AI results, aggregate the data, and save it to PostgreSQL. Then, use another Qwen3-VL model to decide the appropriate Discord channel based on the feedback category. Build a Discord embed message with the feedback details and send it to the correct channel. If no image is present, handle it with a default keyword extraction process.",
+          "after": "I need an automation that triggers when a Tally webhook is received, maps the raw feedback into normalized fields, and uses Qwen3-VL to analyze sentiment and classify feedback in separate branches. In another branch, check for an image URL; when present, fetch the image and use Qwen3-VL to extract image keywords. Merge these AI results, aggregate the data, and save it to PostgreSQL. Then, use another Qwen3-VL model to decide the appropriate Discord channel based on the feedback category. Build a Discord embed message with the feedback details and send it to the correct channel. If no image is present, use an empty keywords value."
+        }
+      }
+    },
+    {
+      "id": "wf-07549",
+      "action": "hold",
+      "reason": "Withdraw the prior Twilio-removal proposal: active HTTP POST really calls Twilio. Hold the target because Filter - Valid Location sends its passing output both to facility requests and Error - Invalid Location; that error branch returns an error for valid input, while rejected locations have no outgoing error path. Requests also attribute ranking to the AI although Python computes the score. | Actual target includes an active Send SMS Routing Alert POST to Twilio followed by a JSON webhook response; Twilio must NOT be removed. The confirmed mismatch is model responsibility: Python - Score Facilities computes compositeScore and JS selects facilities, while GPT-4.1-mini only phrases the routing message. Both request variants should reflect scoring by code and output through SMS plus JSON. A separate reviewer is preparing the consolidated exact text correction.",
+      "evidence": [
+        [
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 7549,
+            "workflow_id": "wf-07549",
+            "node": "Send SMS Routing Alert",
+            "json_path": "workflow.nodes[19].parameters.url",
+            "value": "https://api.twilio.com/2010-04-01/Accounts/YOUR_TWILIO_ACCOUNT_SID/Messages.json"
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 7549,
+            "workflow_id": "wf-07549",
+            "json_path": "workflow.connections['Filter - Valid Location']",
+            "value": {
+              "main": [
+                [
+                  {
+                    "node": "Fetch Nearby Hospitals",
+                    "type": "main",
+                    "index": 0
+                  },
+                  {
+                    "node": "Fetch Nearby Clinics",
+                    "type": "main",
+                    "index": 0
+                  },
+                  {
+                    "node": "Error - Invalid Location",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 7549,
+            "workflow_id": "wf-07549",
+            "node": "Error - Invalid Location",
+            "json_path": "workflow.nodes[6].parameters.jsCode",
+            "value": "// Error handler: no valid location coordinates provided\nconst item = $input.item.json;\nconsole.error(`[EmergencyFinder] Invalid location for requestId=${item.requestId}`);\nreturn {\n  json: {\n    ...item,\n    error: 'Invalid or missing GPS coordinates. Please provide valid latitude and longitude.',\n    errorCode: 'INVALID_LOCATION',\n    success: false\n  }\n};"
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 7549,
+            "workflow_id": "wf-07549",
+            "node": "Python - Score Facilities",
+            "json_path": "workflow.nodes[13].parameters.pythonCode",
+            "value": "# Composite facility scoring algorithm\n# Score = (1/travel_time)*w1 + bed_availability*w2 + (1/wait_time)*w3\n# Weights are adjusted by severity level\n\nitem = _input.item['json']\n\n# Extract travel info from Distance Matrix response\nelements = (item.get('rows') or [{}])[0].get('elements') or [{}]\nelement = elements[0] if elements else {}\ntravelSeconds = element.get('duration_in_traffic', {}).get('value') or \\\n                element.get('duration', {}).get('value') or 3600\ntravelMinutes = travelSeconds / 60\n\navailableBeds = item.get('availableBeds', -1)\nwaitMinutes = item.get('waitTimeMinutes', 999)\nedStatus = item.get('edStatus', 'unknown').lower()\n\n# If ED is on diversion, penalize heavily\nedPenalty = 0 if edStatus not in ('diversion', 'closed') else 1000\n\n# Scoring weights (critical cases weight travel more)\nseverityScore = int(item.get('severityScore', 2))\nif severityScore == 3:  # critical\n    w1, w2, w3 = 50, 20, 30\nelif severityScore == 1:  # minor\n    w1, w2, w3 = 20, 40, 40\nelse:  # moderate\n    w1, w2, w3 = 35, 30, 35\n\n# Normalize and compute score (higher = better)\nscoreTravelTime = w1 * (1 / max(travelMinutes, 1))\nscoreBeds = w2 * (max(availableBeds, 0) / 100) if availableBeds >= 0 else 0\nscoreWaitTime = w3 * (1 / max(waitMinutes, 1))\n\ntotalScore = scoreTravelTime + scoreBeds + scoreWaitTime - edPenalty\n\nreturn {\n    **item,\n    'travelMinutes': round(travelMinutes, 1),\n    'compositeScore': round(totalScore, 4),\n    'edPenalty': edPenalty,\n    'scoringWeights': {'travel': w1, 'beds': w2, 'wait': w3}\n}"
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 7549,
+            "workflow_id": "wf-07549",
+            "node": "AI - Generate Routing Message",
+            "json_path": "workflow.nodes[15].parameters.text",
+            "value": "=You are an emergency medical routing assistant. A patient needs urgent care.\n\nPatient Severity: {{ $json.severityLevel }} (score: {{ $json.severityScore }}/3)\nRequest ID: {{ $json.requestId }}\nTimestamp: {{ $json.requestTimestamp }}\n\nRecommended Facility:\n- Name: {{ $json.name }}\n- Address: {{ $json.address }}\n- Travel Time: {{ $json.travelMinutes }} minutes\n- ED Status: {{ $json.edStatus }}\n- Available Beds: {{ $json.availableBeds }}\n- Wait Time: {{ $json.waitTimeMinutes }} minutes\n\nAlternatives: {{ JSON.stringify($json.alternativeFacilities) }}\n\nWrite a concise, calm, and clear routing message (under 200 words) for the patient or dispatcher. Include:\n1. The recommended facility with travel time\n2. One sentence on why it was chosen\n3. A brief note on the two backup options\n4. Any urgent action advice based on severity level\n\nDo NOT include any disclaimers about being an AI."
+          }
+        ],
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-07549",
+          "raw_node_count": 23,
+          "empty_parameter_nodes": 1
+        }
+      ]
+    },
+    {
+      "id": "wf-07624",
+      "action": "edit",
+      "reason": "Actual source and destination use the same spreadsheet document ID but different sheet tabs. Detailed incorrectly says the destination is \"a different Google Sheet\"; concise correctly says another tab. Provider and core flow were verified in raw parameters.",
+      "evidence": [
+        {
+          "origin": "sample#25",
+          "details": [
+            "Read and append Google Sheets nodes use identical documentId.value=1VXVbyqRPPHgO0tyoxpEajCyPX1DZdY3hRu_jCOdDriE.",
+            "Their sheetName values differ: gid=0 versus 1113333162; the destination is another tab in the same spreadsheet.",
+            "Actual HTTP URL uses api.scrape.do."
+          ]
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Manually trigger a workflow that reads keywords and target country codes from a Google Sheet, URL encodes the keywords, uses the Scrape.do API to fetch Google search results, extracts competitor data from the HTML response using custom code, and appends the extracted data back into another Google Sheet tab. The process starts with a manual trigger, reads the input data from a specific Google Sheet, encodes the keywords for safe URL use, sends a GET request to the Scrape.do API to retrieve search results, processes the HTML response to extract relevant competitor information, and then appends the results to a designated tab in a different Google Sheet. This automation helps digital marketers and SEO analysts monitor search rankings and competitor presence dynamically without manual effort.",
+          "after": "Manually trigger a workflow that reads keywords and target country codes from a Google Sheet, URL encodes the keywords, uses the Scrape.do API to fetch Google search results, extracts competitor data from the HTML response using custom code, and appends the extracted data back into another Google Sheet tab. The process starts with a manual trigger, reads the input data from a specific Google Sheet, encodes the keywords for safe URL use, sends a GET request to the Scrape.do API to retrieve search results, processes the HTML response to extract relevant competitor information, and then appends the results to a designated tab in the same Google Sheet. This automation helps digital marketers and SEO analysts monitor search rankings and competitor presence dynamically without manual effort."
+        }
+      }
+    },
+    {
+      "id": "wf-07655",
+      "action": "edit",
+      "reason": "Both requests specify GPT-4o mini, while the saved configured model is gpt-4.1-nano. Correct the model name. Scan submission, wait, AI analysis and Gmail delivery otherwise agree at the visible graph level. Resolved equivalent review proposals using the source-backed wording. Resolved equivalent review proposals using the source-backed wording.",
+      "evidence": {
+        "source_file": "clean_workflows.jsonl",
+        "workflow_id": "wf-07655",
+        "raw_node_count": 5,
+        "empty_parameter_nodes": 0,
+        "checked_detail": "Message a model.parameters.modelId.value = gpt-4.1-nano"
+      },
+      "edits": {
+        "concise_request": {
+          "before": "When a webhook arrives with a URL, scan it using urlscan.io, wait for results, analyze with GPT-4o mini, then send an email with the findings.",
+          "after": "When a webhook arrives with a URL, scan it using urlscan.io, wait for results, analyze with GPT-4.1-nano, then send an email with the findings."
+        },
+        "detailed_request": {
+          "before": "When a webhook arrives with a URL, scan it using urlscan.io, wait for the scan to complete, then send the scan results to GPT-4o mini for security classification and summarization. After the AI analysis is complete, send an email via Gmail with the scan details, AI analysis, and links to scan artifacts. The workflow should process each incoming URL submission automatically without manual intervention, ensuring that all scan results are analyzed and reported promptly.",
+          "after": "When a webhook arrives with a URL, scan it using urlscan.io, wait for the scan to complete, then send the scan results to GPT-4.1-nano for security classification and summarization. After the AI analysis is complete, send an email via Gmail with the scan details, AI analysis, and links to scan artifacts. The workflow should process each incoming URL submission automatically without manual intervention, ensuring that all scan results are analyzed and reported promptly."
+        }
+      }
+    },
+    {
+      "id": "wf-07680",
+      "action": "edit",
+      "reason": "Both requests name GPT-4, while the recorded model is gpt-4o-mini. Correct the model name. The weekday 10:00 schedule, supplier-email branches and notification sequence otherwise agree.",
+      "evidence": [
+        {
+          "origin": "sample#128",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-07680",
+            "raw_node_count": 16,
+            "empty_parameter_nodes": 1,
+            "checked_detail": "AI Model model.value = gpt-4o-mini"
+          }
+        },
+        {
+          "origin": "sample#128",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-07680",
+            "raw_node_count": 16,
+            "empty_parameter_nodes": 1,
+            "checked_detail": "AI Model model.value = gpt-4o-mini"
+          }
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Automate scheduling supplier follow-ups from Airtable POs older than 30 days using GPT-4, Google Calendar, Slack, and Gmail every weekday at 10 AM.",
+          "after": "Automate scheduling supplier follow-ups from Airtable POs older than 30 days using GPT-4o-mini, Google Calendar, Slack, and Gmail every weekday at 10 AM."
+        },
+        "detailed_request": {
+          "before": "Automatically fetch overdue purchase orders from Airtable every weekday at 10 AM, process each one individually, and use GPT-4 to generate a meeting agenda and next steps. For each valid supplier email, create a Google Calendar event, save the event link back to Airtable, send a Slack notification, and confirm via email. If a supplier email is missing, send a message to Slack. In case of errors, alert via Slack.",
+          "after": "Automatically fetch overdue purchase orders from Airtable every weekday at 10 AM, process each one individually, and use GPT-4o-mini to generate a meeting agenda and next steps. For each valid supplier email, create a Google Calendar event, save the event link back to Airtable, send a Slack notification, and confirm via email. If a supplier email is missing, send a message to Slack. In case of errors, alert via Slack."
+        }
+      }
+    },
+    {
+      "id": "wf-07798",
+      "action": "edit",
+      "reason": "The configured interval field is weeks.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7798,
+              "workflow_id": "wf-07798",
+              "node": "Schedule Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "field": "weeks"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger daily to read an RSS feed, score each item with Claude, and email the top 10 scored items via Gmail.",
+          "after": "Trigger weekly to read an RSS feed, score each item with Claude, and email the top 10 scored items via Gmail."
+        }
+      }
+    },
+    {
+      "id": "wf-07806",
+      "action": "hold",
+      "reason": "The actual target is internally inconsistent: configured Reuters URL concerns Hezbollah but the agent prompt asks for Iran/Israel-war articles. Concise follows the URL topic, detailed is generic. The Bright Data provider is not identified by the saved MCP tool config. Clarify intended input/topic before making a topic correction; model and broad Gmail flow match.",
+      "evidence": [
+        [
+          "Configured reuterURL is a Reuters article whose path concerns Hezbollah scaling back its arsenal.",
+          "Agent text instead requests latest articles about the Iran and Israel war; toolName=web_data_reuter_news and source does not identify the MCP service provider.",
+          "Both model values are gpt-4.1-mini."
+        ]
+      ]
+    },
+    {
+      "id": "wf-07959",
+      "action": "edit",
+      "reason": "The explicit interval is 7 days at hour 7, minute 30.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7959,
+              "workflow_id": "wf-07959",
+              "node": "⏰ Schedule Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {
+                  "daysInterval": 7,
+                  "triggerAtHour": 7,
+                  "triggerAtMinute": 30
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Set up an automation that triggers daily to search for flight prices via SerpAPI, filters by threshold, and sends alerts via Telegram, and another that uses Gemini via Telegram to assist with flight searches.",
+          "after": "Set up an automation that triggers every 7 days at 07:30 to search for flight prices via SerpAPI, filters by threshold, and sends alerts via Telegram, and another that uses Gemini via Telegram to assist with flight searches."
+        }
+      }
+    },
+    {
+      "id": "wf-07978",
+      "action": "edit",
+      "reason": "The interval object is empty: n8n uses daily defaults. Neither the node label Weekly Trigger nor an invented 10:00 time defines its actual schedule.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7978,
+              "workflow_id": "wf-07978",
+              "node": "Weekly Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {}
+              ]
+            },
+            {
+              "source": "https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Schedule/ScheduleTrigger.node.ts",
+              "kind": "official_node_definition",
+              "observed_defaults": {
+                "field": "days",
+                "daysInterval": 1,
+                "triggerAtHour": 0,
+                "triggerAtMinute": 0
+              },
+              "web_reference": "turn761566109view0"
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 7978,
+              "workflow_id": "wf-07978",
+              "node": "Weekly Trigger",
+              "json_path": "workflow.nodes[0].parameters.rule.interval",
+              "value": [
+                {}
+              ]
+            },
+            {
+              "source": "https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Schedule/ScheduleTrigger.node.ts",
+              "kind": "official_node_definition",
+              "observed_defaults": {
+                "field": "days",
+                "daysInterval": 1,
+                "triggerAtHour": 0,
+                "triggerAtMinute": 0
+              },
+              "web_reference": "turn761566109view0"
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Run a weekly workflow to fetch WooCommerce orders, compute RFM scores, generate segment summaries, and build a report page for targeted marketing.",
+          "after": "Run a daily workflow to fetch WooCommerce orders, compute RFM scores, generate segment summaries, and build a report page for targeted marketing."
+        },
+        "detailed_request": {
+          "before": "Every day at 10:00 AM, fetch all completed WooCommerce orders from the past year, compute RFM scores to segment customers based on recency, frequency, and monetary value, generate a summary of these segments, and build an HTML report page to support targeted marketing efforts. Additionally, allow a manual start to trigger the same process on demand. The workflow should merge both the scheduled and manual triggers before processing the orders, ensuring consistent and accurate segmentation results.",
+          "after": "Every day, fetch all completed WooCommerce orders from the past year, compute RFM scores to segment customers based on recency, frequency, and monetary value, generate a summary of these segments, and build an HTML report page to support targeted marketing efforts. Additionally, allow a manual start to trigger the same process on demand. The workflow should merge both the scheduled and manual triggers before processing the orders, ensuring consistent and accurate segmentation results."
+        }
+      }
+    },
+    {
+      "id": "wf-08145",
+      "action": "edit",
+      "reason": "The detailed request reverses the existing-row branches. row_number empty routes to appendOrUpdate; an existing row goes to the contacted/dnd check. Correct new-versus-existing behavior and retain the existing-row no-contact/no-DND condition.",
+      "evidence": [
+        {
+          "origin": "sample#124",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-08145",
+            "raw_node_count": 10,
+            "empty_parameter_nodes": 0,
+            "checked_detail": "row_number empty -> Upsert; else contacted? false AND dnd false"
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Build a flow that triggers when a new lead is received via Facebook Lead Ads. Check Google Sheets to see if the lead already exists. If it does, update the sheet and set address fields; if not, check if the lead has been contacted before. Generate Cal.com autofill parameters, send a WhatsApp message with the booking link, save the session state in Redis, and mark the lead as contacted in the Google Sheet.",
+          "after": "Build a flow that triggers when a new lead is received via Facebook Lead Ads. Check Google Sheets to see if the lead already exists. If it does not, create or update the lead row and set address fields. If it does, continue only when it has not been contacted and do-not-disturb is false. Generate Cal.com autofill parameters, send a WhatsApp message with the booking link, save the session state in Redis, and mark the lead as contacted in the Google Sheet."
+        }
+      }
+    },
+    {
+      "id": "wf-08285",
+      "action": "hold",
+      "reason": "Both specify Helsinki time, but the actual workflow settings contain executionOrder/binaryMode only and the cron is 0 7 * * * with no timezone parameter. The server default is unavailable, so Helsinki is unsupported rather than a verified alternative timezone. Actual model is claude-sonnet-4-6; omitted noOps/error orphan do not establish an additional main action.",
+      "evidence": [
+        [
+          "Schedule rule field=cronExpression, expression=0 7 * * *.",
+          "Workflow settings omit timezone; actual Claude model is claude-sonnet-4-6.",
+          "Skipped nodes are three noOps and a disconnected Send Error Alert, not a missing enabled main-path action."
+        ]
+      ]
+    },
+    {
+      "id": "wf-08403",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 8403,
+              "workflow_id": "wf-08403",
+              "node": "Message a model",
+              "json_path": "workflow.nodes[6].parameters",
+              "value": {
+                "builtInTools": {},
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {},
+                "responses": {
+                  "values": [
+                    {
+                      "content": "You are a YouTube content strategist. Analyze the weekly video performance data provided and write a concise, actionable insight summary. Cover: what drove top performance, what underperformed and possible reasons, and 2-3 specific recommendations for next week. Keep the tone direct and professional. Plain text only, no markdown, under 180 words.",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=Here is this weeks YouTube video performance data:\n\n{{ $('Aggregate All Videos').item.json.data.map(v => v.rank + '. ' + v.title + ' | Views: ' + v.views + ' | Likes: ' + v.likes + ' | Comments: ' + v.comments + ' | Engagement: ' + v.engagementRate + '% | Tag: ' + v.tag).join('\\n') }}\n\nPlease provide a weekly performance insight summary."
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 8403,
+              "workflow_id": "wf-08403",
+              "node": "Message a model",
+              "json_path": "workflow.nodes[6].parameters",
+              "value": {
+                "builtInTools": {},
+                "modelId": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4.1-mini"
+                },
+                "options": {},
+                "responses": {
+                  "values": [
+                    {
+                      "content": "You are a YouTube content strategist. Analyze the weekly video performance data provided and write a concise, actionable insight summary. Cover: what drove top performance, what underperformed and possible reasons, and 2-3 specific recommendations for next week. Keep the tone direct and professional. Plain text only, no markdown, under 180 words.",
+                      "role": "system"
+                    },
+                    {
+                      "content": "=Here is this weeks YouTube video performance data:\n\n{{ $('Aggregate All Videos').item.json.data.map(v => v.rank + '. ' + v.title + ' | Views: ' + v.views + ' | Likes: ' + v.likes + ' | Comments: ' + v.comments + ' | Engagement: ' + v.engagementRate + '% | Tag: ' + v.tag).join('\\n') }}\n\nPlease provide a weekly performance insight summary."
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Every Monday at 8 AM, fetch YouTube video data, score and classify videos, generate insights with GPT-4o-mini, and send a digest to Slack, log to Sheets, and email the report.",
+          "after": "Every Monday at 8 AM, fetch YouTube video data, score and classify videos, generate insights with GPT-4.1 mini, and send a digest to Slack, log to Sheets, and email the report."
+        },
+        "detailed_request": {
+          "before": "Every Monday at 8 AM, fetch recent YouTube channel videos using the Google API, extract their IDs, retrieve their statistics, parse and score each video based on performance relative to the channel average, and aggregate all classified videos. Use OpenAI's GPT-4o-mini to generate a concise summary of insights, including top performers, underperformers, and recommendations. Prepare the digest data, post it to Slack, split the video data for logging, append the videos to a Google Sheet, re-aggregate the data for email, and send the weekly report via Gmail.",
+          "after": "Every Monday at 8 AM, fetch recent YouTube channel videos using the Google API, extract their IDs, retrieve their statistics, parse and score each video based on performance relative to the channel average, and aggregate all classified videos. Use OpenAI's GPT-4.1 mini to generate a concise summary of insights, including top performers, underperformers, and recommendations. Prepare the digest data, post it to Slack, split the video data for logging, append the videos to a Google Sheet, re-aggregate the data for email, and send the weekly report via Gmail."
+        }
+      }
+    },
+    {
+      "id": "wf-08521",
+      "action": "hold",
+      "reason": "Actual Approved? uses operator.operation=exists for $json.data.approved, not a true-value test, and its true output confirms the booking. Thus an explicit false approval value is present and can enter the approval branch. The detailed approve/reject promise conflicts with the predicate. Hold for a target correction rather than editing the request to endorse this behavior.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-08521",
+          "raw_node_count": 18,
+          "empty_parameter_nodes": 3,
+          "checked_detail": "Approved?.conditions[0].operator.operation = exists"
+        }
+      ]
+    },
+    {
+      "id": "wf-08663",
+      "action": "hold",
+      "reason": "Actual target check: all 7 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-08663",
+          "raw_node_count": 7,
+          "empty_parameter_nodes": 7
+        }
+      ]
+    },
+    {
+      "id": "wf-08697",
+      "action": "hold",
+      "reason": "Actual target confirms the visible Sheets-to-SeaTable create/update loop, but also contains disconnected HTTP/setup blocks including table creation and a noOp. Keep the pair pending the target eligibility decision about those unrelated blocks; there is no reason to invent them into the user request.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-08697",
+          "raw_node_count": 13,
+          "empty_parameter_nodes": 2
+        }
+      ]
+    },
+    {
+      "id": "wf-08783",
+      "action": "hold",
+      "reason": "The task-sync branch is initiated by Notion Webhook, which is disabled. The remaining active entry points only perform OAuth and configuration. Preserve this row separately rather than relabel a full sync template as a different configuration-only task. | Actual Notion Webhook is disabled; the live entries are setup forms and OAuth redirect. The 38 omitted nodes are the disconnected/disabled-trigger sync branch. Both requests promise active bidirectional synchronization, but this target currently provides configuration/OAuth plus inactive sync examples. Hold or deliberately narrow the task; no automatic wording patch is proposed.",
+      "evidence": [
+        [
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 8783,
+            "workflow_id": "wf-08783",
+            "node": "Notion Webhook",
+            "json_path": "workflow.nodes[2].disabled",
+            "value": true
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 8783,
+            "workflow_id": "wf-08783",
+            "json_path": "workflow.connections['Notion Webhook']",
+            "value": {
+              "main": [
+                [
+                  {
+                    "node": "Notion Trigger",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 8783,
+            "workflow_id": "wf-08783",
+            "json_path": "workflow.connections['On form submission1']",
+            "value": {
+              "main": [
+                [
+                  {
+                    "node": "Get Notion Databases1",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "source": "data/processed/phase1/clean_workflows.jsonl",
+            "source_line": 8783,
+            "workflow_id": "wf-08783",
+            "json_path": "workflow.connections['Todoist Webhook Setup Helper1']",
+            "value": {
+              "main": [
+                [
+                  {
+                    "node": "Generate security token1",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ],
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-08783",
+          "raw_node_count": 61,
+          "empty_parameter_nodes": 2
+        }
+      ]
+    },
+    {
+      "id": "wf-08856",
+      "action": "edit",
+      "reason": "The request names a precise GPT variant that differs from the single active configured GPT variant; use the literal configured model identifier.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 8856,
+              "workflow_id": "wf-08856",
+              "node": "OpenAI Chat Model",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4o-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Trigger a Telegram message to validate users, generate Tesla stock trading signals using GPT-4.1, and send results back via Telegram.",
+          "after": "Trigger a Telegram message to validate users, generate Tesla stock trading signals using GPT-4o mini, and send results back via Telegram."
+        }
+      }
+    },
+    {
+      "id": "wf-08908",
+      "action": "edit",
+      "reason": "Use the model identifier configured in the target, not the outdated model named in the overview/title.",
+      "evidence": [
+        {
+          "origin": "target_review",
+          "details": [
+            {
+              "source": "data/processed/phase1/clean_workflows.jsonl",
+              "source_line": 8908,
+              "workflow_id": "wf-08908",
+              "node": "OpenAI Chat Model for Keyword Analysis",
+              "json_path": "workflow.nodes[1].parameters",
+              "value": {
+                "model": {
+                  "__rl": true,
+                  "mode": "list",
+                  "value": "gpt-4o-mini"
+                },
+                "options": {}
+              }
+            }
+          ]
+        }
+      ],
+      "edits": {
+        "concise_request": {
+          "before": "Create a workflow that manually triggers a process to scrape competitor webpages using Decodo, analyze SEO keywords with GPT-4.1-mini, and append results to Google Sheets.",
+          "after": "Create a workflow that manually triggers a process to scrape competitor webpages using Decodo, analyze SEO keywords with GPT-4o mini, and append results to Google Sheets."
+        }
+      }
+    },
+    {
+      "id": "wf-08910",
+      "action": "edit",
+      "reason": "Actual Inspect Actor status code throws on FAILED, ABORTED and TIMED-OUT, and stops waiting once the polling limit is reached. The detailed statement that a failed actor is polled until it succeeds is false. Correct to bounded polling while unfinished; the manual lock/resume/history flow otherwise agrees.",
+      "evidence": [
+        {
+          "origin": "sample#121",
+          "details": {
+            "source_file": "clean_workflows.jsonl",
+            "workflow_id": "wf-08910",
+            "raw_node_count": 24,
+            "empty_parameter_nodes": 1
+          }
+        }
+      ],
+      "edits": {
+        "detailed_request": {
+          "before": "Set up an automation that runs manually to scrape Coupang product-option prices using the Apify FalconScrape Coupang Listings Scraper, validate the structure of a Google Sheets destination, lock the sheet to prevent conflicts, track price history, and release the lock upon completion. The workflow should first read the destination Google Sheets document, prepare tabs and lock the sheet via an HTTP request, then check if an existing run should be resumed. If not, start a new bounded Coupang run, capture the run details, and wait for the Actor status. If the Actor succeeds, fetch the complete dataset, plan price observations, write the price history and run log to the sheet, prepare and release the lock, and generate a run summary. If the Actor fails, wait for the status again in a loop until it succeeds.",
+          "after": "Set up an automation that runs manually to scrape Coupang product-option prices using the Apify FalconScrape Coupang Listings Scraper, validate the structure of a Google Sheets destination, lock the sheet to prevent conflicts, track price history, and release the lock upon completion. The workflow should first read the destination Google Sheets document, prepare tabs and lock the sheet via an HTTP request, then check if an existing run should be resumed. If not, start a new bounded Coupang run, capture the run details, and wait for the Actor status. If the Actor succeeds, fetch the complete dataset, plan price observations, write the price history and run log to the sheet, prepare and release the lock, and generate a run summary. Poll while the Actor is not yet finished; stop if it fails or the bounded polling limit is reached."
+        }
+      }
+    },
+    {
+      "id": "wf-09667",
+      "action": "hold",
+      "reason": "Actual target check: all 209 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-09667",
+          "raw_node_count": 209,
+          "empty_parameter_nodes": 209
+        }
+      ]
+    },
+    {
+      "id": "wf-09862",
+      "action": "hold",
+      "reason": "Actual target check: all 10 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-09862",
+          "raw_node_count": 10,
+          "empty_parameter_nodes": 10
+        }
+      ]
+    },
+    {
+      "id": "wf-09865",
+      "action": "hold",
+      "reason": "Actual target check: all 19 nodes have empty parameters, including substantive service/model/decision nodes. The saved digest and fluent descriptions rely largely on labels; they do not establish configured operations. Hold this skeleton target for configuration review; cosmetic description edits would not make it a reliable positive example.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-09865",
+          "raw_node_count": 19,
+          "empty_parameter_nodes": 19
+        }
+      ]
+    },
+    {
+      "id": "wf-09911",
+      "action": "hold",
+      "reason": "Raw source is an unconfigured skeleton: every node has empty parameters. Display names list six PostBin operations but actual selectors are absent, so those operations cannot be certified from labels alone. Hold under the all-parameters-empty policy; cosmetic MCP/webhook wording is secondary.",
+      "evidence": [
+        [
+          "All seven nodes have empty parameters, including all six PostBin tools and MCP trigger. Connections attach all tools to the MCP host, but operation names exist only as display labels.",
+          "Settings.timezone=America/New_York; target held by all_parameters_empty policy."
+        ]
+      ]
+    },
+    {
+      "id": "wf-09943",
+      "action": "hold",
+      "reason": "Actual target confirms the visible Slack routing flow and reveals disabled/example subworkflow branches plus a disconnected REPLACE ME WITH TRIGGER block. Keep pending target cleanup/scope decision; descriptions should not be expanded with these non-live examples.",
+      "evidence": [
+        {
+          "source_file": "clean_workflows.jsonl",
+          "workflow_id": "wf-09943",
+          "raw_node_count": 30,
+          "empty_parameter_nodes": 1
+        }
+      ]
+    }
+  ]
+}
